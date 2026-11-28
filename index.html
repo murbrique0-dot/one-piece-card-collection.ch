@@ -603,7 +603,7 @@ async function loadJapaneseCards(){
  const op18Cards=await Promise.all(op18Manifest.files.map(async file=>{
   const card=await fetchJson(op18Base+file,'https://raw.githubusercontent.com/buhbbl/punk-records/main/japanese/cards/550118/'+file);
   const categoryMapOp18={Leader:'Leader',Character:'Character',Event:'Event',Stage:'Stage',Don:'Don'};
-  return {card_id:card.id||file.replace(/\\.json$/i,''),name:card.name,pack_id:'550118',pack_name:'OP-18',rarity:rarityMap[card.rarity]||card.rarity,category:categoryMapOp18[card.category]||card.category,colors:card.colors||[],cost:card.cost??null,power:card.power??null,counter:card.counter??null,variant:(card.id||'').match(/_p\\d+$/i)?'parallel':'normal',img_full_url:card.img_full_url||card.img_url||''};
+   return {card_id:card.id||file.slice(0,-5),name:card.name,pack_id:'550118',pack_name:'OP-18',rarity:rarityMap[card.rarity]||card.rarity,category:categoryMapOp18[card.category]||card.category,colors:card.colors||[],cost:card.cost??null,power:card.power??null,counter:card.counter??null,variant:String(card.id||'').includes('_p')?'parallel':'normal',img_full_url:card.img_full_url||card.img_url||''};
  }));
  const existingIds=new Set(cards.map(card=>card.card_id));
  for(const card of op18Cards){if(!existingIds.has(card.card_id)){cards.push(card);existingIds.add(card.card_id)}}
