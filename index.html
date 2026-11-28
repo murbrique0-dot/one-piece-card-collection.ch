@@ -596,6 +596,17 @@ async function loadJapaneseCards(){
   const packName=codes.length?codes.join(' / '):(String(printing.source_text||'').match(/【([^】]+)】/)||[])[1]||'Autres produits';
   cards.push({card_id:cardId,name:observation.name,pack_name:packName,rarity:rarityMap[printing.rarity]||printing.rarity,category:categoryMap[observation.category]||observation.category,colors:observation.colors||[],cost:observation.cost??null,power:observation.power??null,counter:observation.counter??null,variant:printing.variant,img_full_url:imageUrl});
  }
+ // Ajouter OP18 japonais depuis le catalogue officiel Bandai indexé par Punk Records.
+ // Le manifeste est stocké dans ce dépôt pour éviter toute dépendance à l'API GitHub à l'exécution.
+ const op18Manifest=await fetchJson('./data/op18-japanese-files.json','https://raw.githubusercontent.com/murbrique0-dot/one-piece-card-collection.ch/main/data/op18-japanese-files.json');
+ const op18Base='https://cdn.jsdelivr.net/gh/buhbbl/punk-records@main/japanese/cards/550118/';
+ const op18Cards=await Promise.all(op18Manifest.files.map(async file=>{
+  const card=await fetchJson(op18Base+file,'https://raw.githubusercontent.com/buhbbl/punk-records/main/japanese/cards/550118/'+file);
+  const categoryMapOp18={Leader:'Leader',Character:'Character',Event:'Event',Stage:'Stage',Don:'Don'};
+  return {card_id:card.id||file.replace(/\\.json$/i,''),name:card.name,pack_id:'550118',pack_name:'OP-18',rarity:rarityMap[card.rarity]||card.rarity,category:categoryMapOp18[card.category]||card.category,colors:card.colors||[],cost:card.cost??null,power:card.power??null,counter:card.counter??null,variant:(card.id||'').match(/_p\\d+$/i)?'parallel':'normal',img_full_url:card.img_full_url||card.img_url||''};
+ }));
+ const existingIds=new Set(cards.map(card=>card.card_id));
+ for(const card of op18Cards){if(!existingIds.has(card.card_id)){cards.push(card);existingIds.add(card.card_id)}}
  return cards;
 }
 async function load(){
