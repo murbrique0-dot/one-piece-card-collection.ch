@@ -24,8 +24,14 @@ button{cursor:pointer;background:linear-gradient(135deg,#354d6e,#243852);font-we
 .stat{background:linear-gradient(145deg,#192b43,#101d30);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
 .stat span{display:block;color:var(--muted);font-size:12px}.stat b{display:block;color:var(--gold);font-size:clamp(19px,3vw,26px);margin-top:4px}
 .progress{height:9px;background:#07101d;border-radius:20px;overflow:hidden;margin-top:10px}.progress div{height:100%;width:0;background:linear-gradient(90deg,#49c59b,#b3e39a,#ffd166)}
-.filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;padding:13px;background:#142238df;border:1px solid var(--line);border-radius:15px;margin-bottom:12px}
-.filters input[type=search]{grid-column:span 2}.filters>*{width:100%}
+.filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:15px;background:#142238df;border:1px solid var(--line);border-radius:15px;margin-bottom:12px}
+.filters input[type=search]{grid-column:1/-1;min-height:48px}
+.filters>*{width:100%;min-width:0}
+.filters select{min-height:44px}
+@media(max-width:720px){.filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}.filters input[type=search]{grid-column:1/-1}}
+.market-link{display:inline-block;width:max-content;max-width:100%;color:#9bcfff;font-size:12px;font-weight:700;text-decoration:none;padding:7px 9px;border:1px solid #42658b;border-radius:8px;background:#10243a;overflow-wrap:anywhere}
+.market-link:hover{border-color:var(--gold);text-decoration:underline}
+.install-note{color:var(--muted);font-size:12px;line-height:1.5;margin:0 2px 12px}
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 2px;color:var(--muted);font-size:13px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:14px}
 .card{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:linear-gradient(155deg,#192b43,#101b2c);box-shadow:0 8px 22px #0004;transition:.18s}
@@ -46,10 +52,10 @@ footer{max-width:1500px;margin:auto;padding:10px 18px 30px;color:var(--muted);fo
 <header><h1>Pokémon Card Collection</h1><p>Explore les cartes Pokémon, retrouve les extensions et coche celles que tu possèdes. Ta collection reste enregistrée sur ton appareil.</p></header>
 <main>
 <div class="topbar">
+<button id="installBtn" type="button">Installer l’application</button>
 <button id="helpBtn" type="button">Comment utiliser ?</button>
 <button id="exportBtn" type="button">Exporter ma collection</button>
 <button id="importBtn" type="button">Importer une sauvegarde</button>
-<button id="installBtn" type="button" hidden>Installer l’application</button>
 <input id="importFile" type="file" accept="application/json,.json" hidden>
 </div>
 <section class="stats" aria-label="Statistiques de collection">
@@ -61,13 +67,14 @@ footer{max-width:1500px;margin:auto;padding:10px 18px 30px;color:var(--muted);fo
 <section class="filters" aria-label="Filtres du catalogue">
 <input id="search" type="search" placeholder="Rechercher un Pokémon ou un numéro…" autocomplete="off">
 <select id="language" aria-label="Langue"><option value="fr">Français</option><option value="en">English</option><option value="ja">日本語</option><option value="de">Deutsch</option><option value="es">Español</option><option value="it">Italiano</option></select>
-<select id="series"><option value="">Toutes les séries</option></select>
-<select id="set"><option value="">Choisir une extension</option></select>
-<select id="rarity"><option value="">Toutes les raretés</option></select>
-<select id="category"><option value="">Tous les types de cartes</option><option>Pokemon</option><option>Trainer</option><option>Energy</option></select>
-<select id="ownership"><option value="all">Toute la collection</option><option value="owned">Cartes possédées</option><option value="missing">Cartes manquantes</option></select>
-<select id="variantFilter"><option value="">Toutes les versions</option><option value="normal">Normale</option><option value="holo">Holo</option><option value="reverse">Reverse</option><option value="firstEdition">1re édition</option></select>
+<select id="series" aria-label="Série"><option value="">Toutes les séries</option></select>
+<select id="set" aria-label="Extension"><option value="">Toutes les extensions</option></select>
+<select id="category" aria-label="Type de carte"><option value="">Tous les types</option><option value="Pokemon">Pokémon</option><option value="Trainer">Dresseur</option><option value="Energy">Énergie</option></select>
+<select id="rarity" aria-label="Rareté"><option value="">Toutes les raretés</option></select>
+<select id="variantFilter" aria-label="Version"><option value="">Toutes les versions</option><option value="normal">Normale</option><option value="holo">Holo</option><option value="reverse">Reverse</option><option value="wPromo">Promo</option></select>
+<select id="ownership" aria-label="Possession"><option value="all">Toute la collection</option><option value="owned">Cartes possédées</option><option value="missing">Cartes manquantes</option></select>
 </section>
+<p class="install-note">Sur Android, utilise « Installer l’application ». Sur iPhone/iPad, ouvre dans Safari, touche Partager puis « Sur l’écran d’accueil ».</p>
 <div class="toolbar"><span id="resultCount">Choisis une extension pour afficher ses cartes.</span><button id="reload" type="button">Actualiser le catalogue</button></div>
 <div id="status" role="status" aria-live="polite">Chargement des extensions Pokémon…</div>
 <section id="cards" class="grid" aria-label="Cartes Pokémon"></section>
@@ -80,6 +87,21 @@ Les données du catalogue sont fournies par <a href="https://www.tcgdex.dev/" ta
 const $=id=>document.getElementById(id);
 const API='https://api.tcgdex.net/v2/';
 let sets=[],cards=[],owned=new Set(),installPrompt=null,loadToken=0;
+const isAppleMobile=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+function updateInstallButton(){const b=$('installBtn');if(isStandalone()){b.textContent='Application installée';b.disabled=true}else{b.textContent='Installer l’application';b.disabled=false}}
+updateInstallButton();
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;updateInstallButton()});
+async function installApp(){
+ if(isStandalone()){alert('Pokémon Card Collection est déjà installée sur cet appareil.');return}
+ if(installPrompt){const p=installPrompt;installPrompt=null;p.prompt();const choice=await p.userChoice;if(choice?.outcome==='accepted')$('status').textContent='Installation confirmée !';else $('status').textContent='Installation annulée. Tu peux réessayer.';updateInstallButton();return}
+ if(isAppleMobile){alert('Pour installer sur iPhone/iPad :\\n1. Ouvre ce site dans Safari.\\n2. Touche Partager.\\n3. Choisis « Sur l’écran d’accueil ».\\n4. Touche Ajouter.');return}
+ if(/android/i.test(navigator.userAgent)){alert('Pour installer sur Android :\\n1. Ouvre le site dans Google Chrome.\\n2. Touche ⋮ en haut à droite.\\n3. Choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».\\n4. Confirme.');return}
+ alert('Ouvre le menu de ton navigateur et choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».')
+}
+$('installBtn').addEventListener('click',installApp);
+window.addEventListener('appinstalled',()=>{installPrompt=null;$('status').textContent='Pokémon Card Collection est installée !';updateInstallButton()});
+
 const LANGS={fr:'Français',en:'English',ja:'日本語',de:'Deutsch',es:'Español',it:'Italiano'};
 const VARIANT_NAMES={normal:'Normale',holo:'Holo',reverse:'Reverse',firstEdition:'1re édition',wPromo:'Promo'};
 function saved(){try{const x=JSON.parse(localStorage.getItem('pokemon-owned-v1')||'[]');owned=new Set(Array.isArray(x)?x:[])}catch{owned=new Set()}}
@@ -96,7 +118,13 @@ async function loadSets(){setStatus('Chargement des séries et extensions…');$
 function updateSetOptions(){const seriesId=$('series').value;const filtered=sets.filter(s=>!seriesId||s.serie?.id===seriesId).sort((a,b)=>(b.releaseDate||'').localeCompare(a.releaseDate||''));fillSelect('set',filtered.map(s=>({value:s.id,label:s.name+' ('+(s.cardCount?.total??'?')+')'})),'Choisir une extension')}
 async function loadSet(id){if(!id){cards=[];$('cards').innerHTML='';stats();setStatus('Choisis une extension pour afficher ses cartes.');return}const token=++loadToken;setStatus('Chargement des cartes de l’extension…');$('cards').innerHTML='';try{const data=await api('sets/'+encodeURIComponent(id));if(token!==loadToken)return;const briefs=data.cards||[];$('resultCount').textContent='Récupération des détails de '+briefs.length+' cartes…';let index=0,details=new Array(briefs.length);async function worker(){while(index<briefs.length){const i=index++;try{details[i]=await api('cards/'+encodeURIComponent(briefs[i].id))}catch(e){details[i]=briefs[i]}}}await Promise.all(Array.from({length:Math.min(8,briefs.length)},worker));if(token!==loadToken)return;cards=details.filter(Boolean);fillSelect('rarity',[...new Set(cards.map(c=>c.rarity).filter(Boolean))].sort().map(x=>({value:x,label:x})),'Toutes les raretés');render()}catch(e){setStatus('Impossible de charger cette extension : '+e.message,true)}}
 function stats(){let total=0,count=0;for(const c of cards){for(const v of variantsFor(c)){total++;if(owned.has(keyFor(c,v)))count++}}$('total').textContent=total;$('owned').textContent=count;$('percent').textContent=(total?Math.round(count/total*100):0)+' %';$('progressBar').style.width=(total?count/total*100:0)+'%'}
-function render(){const q=$('search').value.trim().toLocaleLowerCase();const rarity=$('rarity').value,category=$('category').value,ownership=$('ownership').value,vf=$('variantFilter').value;let shown=cards.filter(c=>{const text=[c.name,c.id,c.localId,c.set?.name,c.illustrator].filter(Boolean).join(' ').toLocaleLowerCase();if(q&&!text.includes(q))return false;if(rarity&&c.rarity!==rarity)return false;if(category&&c.category!==category)return false;const vs=variantsFor(c);if(vf&&!vs.includes(vf))return false;const has=vs.some(v=>owned.has(keyFor(c,v)));if(ownership==='owned'&&!has)return false;if(ownership==='missing'&&has)return false;return true});$('cards').innerHTML='';const frag=document.createDocumentFragment();for(const c of shown){const card=document.createElement('article');card.className='card';const im=document.createElement('img');im.loading='lazy';im.alt='Carte Pokémon '+(c.name||c.id);im.src=imageUrl(c);im.onerror=()=>{im.style.opacity='.25';im.alt='Illustration indisponible'};card.append(im);const info=document.createElement('div');info.className='info';const name=document.createElement('div');name.className='name';name.textContent=c.name||c.id;info.append(name);const code=document.createElement('div');code.className='id';code.textContent=(c.set?.name||'')+' • '+(c.localId||c.id);info.append(code);const meta=document.createElement('div');meta.className='meta';meta.textContent=[c.category,c.rarity,c.types?.join(' / '),c.hp?c.hp+' PV':''].filter(Boolean).join(' • ');info.append(meta);const chips=document.createElement('div');chips.className='variants';for(const v of variantsFor(c)){const chip=document.createElement('span');chip.className='variant';chip.textContent=labelVariant(v);chips.append(chip)}info.append(chips);for(const v of variantsFor(c)){const label=document.createElement('label');label.className='own';const cb=document.createElement('input');cb.type='checkbox';cb.checked=owned.has(keyFor(c,v));cb.addEventListener('change',()=>{const k=keyFor(c,v);if(cb.checked)owned.add(k);else owned.delete(k);save();stats()});label.append(cb,document.createTextNode('Je possède • '+labelVariant(v)));info.append(label)}card.append(info);frag.append(card)}$('cards').append(frag);$('resultCount').textContent=shown.length+' carte(s) affichée(s) sur '+cards.length;$('status').textContent=shown.length?'':'Aucune carte ne correspond à ces filtres.';stats()}
+function render(){const q=$('search').value.trim().toLocaleLowerCase();const rarity=$('rarity').value,category=$('category').value,ownership=$('ownership').value,vf=$('variantFilter').value;let shown=cards.filter(c=>{const text=[c.name,c.id,c.localId,c.set?.name,c.illustrator].filter(Boolean).join(' ').toLocaleLowerCase();if(q&&!text.includes(q))return false;if(rarity&&c.rarity!==rarity)return false;if(category&&c.category!==category)return false;const vs=variantsFor(c);if(vf&&!vs.includes(vf))return false;const has=vs.some(v=>owned.has(keyFor(c,v)));if(ownership==='owned'&&!has)return false;if(ownership==='missing'&&has)return false;return true});$('cards').innerHTML='';const frag=document.createDocumentFragment();for(const c of shown){const card=document.createElement('article');card.className='card';const im=document.createElement('img');im.loading='lazy';im.alt='Carte Pokémon '+(c.name||c.id);im.src=imageUrl(c);im.onerror=()=>{im.style.opacity='.25';im.alt='Illustration indisponible'};card.append(im);const info=document.createElement('div');info.className='info';const name=document.createElement('div');name.className='name';name.textContent=c.name||c.id;info.append(name);const code=document.createElement('div');code.className='id';code.textContent=(c.set?.name||'')+' • '+(c.localId||c.id);info.append(code);
+const marketQuery=[c.name,c.id].filter(Boolean).join(' ');
+const marketLink=document.createElement('a');marketLink.className='market-link';
+marketLink.href='https://www.cardmarket.com/fr/Pokemon/Products/Singles?searchString='+encodeURIComponent(marketQuery);
+marketLink.target='_blank';marketLink.rel='noopener noreferrer';marketLink.textContent='Voir sur Cardmarket';
+marketLink.title='Rechercher '+marketQuery+' sur Cardmarket';info.append(marketLink);
+const meta=document.createElement('div');meta.className='meta';meta.textContent=[c.category,c.rarity,c.types?.join(' / '),c.hp?c.hp+' PV':''].filter(Boolean).join(' • ');info.append(meta);const chips=document.createElement('div');chips.className='variants';for(const v of variantsFor(c)){const chip=document.createElement('span');chip.className='variant';chip.textContent=labelVariant(v);chips.append(chip)}info.append(chips);for(const v of variantsFor(c)){const label=document.createElement('label');label.className='own';const cb=document.createElement('input');cb.type='checkbox';cb.checked=owned.has(keyFor(c,v));cb.addEventListener('change',()=>{const k=keyFor(c,v);if(cb.checked)owned.add(k);else owned.delete(k);save();stats()});label.append(cb,document.createTextNode('Je possède • '+labelVariant(v)));info.append(label)}card.append(info);frag.append(card)}$('cards').append(frag);$('resultCount').textContent=shown.length+' carte(s) affichée(s) sur '+cards.length;$('status').textContent=shown.length?'':'Aucune carte ne correspond à ces filtres.';stats()}
 $('series').addEventListener('change',()=>{updateSetOptions();$('set').value='';loadSet('')});
 $('set').addEventListener('change',e=>loadSet(e.target.value));
 ['search','rarity','category','ownership','variantFilter'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',render));
