@@ -13,9 +13,12 @@
 <style>
 :root{color-scheme:dark;--bg:#090f1c;--panel:#142238;--panel2:#0d192b;--text:#f4f7fc;--muted:#a8b6ca;--line:#2c405b;--red:#f05b59;--gold:#ffd166;--green:#63d6a5}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 10% -10%,#243d61 0,transparent 38rem),radial-gradient(ellipse at 95% 0%,#4a252c 0,transparent 32rem),linear-gradient(145deg,#101b2d,#080d17 70%);color:var(--text);font:15px system-ui,Arial,sans-serif}
-header{text-align:center;padding:56px 16px 30px;background:linear-gradient(120deg,#172943,#211d2b);border-bottom:1px solid #67434a;position:relative;overflow:hidden}
+header{text-align:center;padding:54px 16px 30px;background:linear-gradient(120deg,#172943,#211d2b);border-bottom:1px solid #67434a;position:relative;overflow:hidden}
 header:before{content:"POKÉMON TRADING CARD GAME • COLLECTION";display:block;color:#ffcf70;font-size:11px;font-weight:800;letter-spacing:.18em;margin-bottom:12px}
 h1{margin:0;color:#ffcf70;font-size:clamp(27px,5vw,46px);letter-spacing:-.04em}header p{max-width:760px;margin:12px auto 0;color:#c0ccdc;line-height:1.6}
+.header-install{display:inline-flex;align-items:center;justify-content:center;margin:20px auto 0;padding:13px 22px;min-height:48px;border:1px solid #ffe39a;border-radius:12px;background:linear-gradient(135deg,#ffd978,#e9a934);color:#172033;font-size:15px;font-weight:850;box-shadow:0 8px 24px #0005;cursor:pointer}
+.header-install:hover{background:linear-gradient(135deg,#ffe6a5,#f4bd50);transform:translateY(-1px)}
+.header-install:disabled{opacity:.75;cursor:default;transform:none}
 main{max-width:1540px;margin:auto;padding:clamp(12px,2.5vw,28px)}
 .topbar{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 button,input,select{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;min-width:0}
@@ -28,9 +31,12 @@ button{cursor:pointer;background:linear-gradient(135deg,#354d6e,#243852);font-we
 .filters input[type=search]{grid-column:1/-1;min-height:48px}
 .filters>*{width:100%;min-width:0}
 .filters select{min-height:44px}
+.filter-group{display:grid;gap:6px;min-width:0}
+.filter-group label{color:var(--muted);font-size:11px;font-weight:750;letter-spacing:.04em;text-transform:uppercase}
+.filter-help{grid-column:1/-1;margin:-2px 0 2px;color:var(--muted);font-size:12px;line-height:1.45}
 @media(max-width:720px){.filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}.filters input[type=search]{grid-column:1/-1}}
-.market-link{display:inline-block;width:max-content;max-width:100%;color:#9bcfff;font-size:12px;font-weight:700;text-decoration:none;padding:7px 9px;border:1px solid #42658b;border-radius:8px;background:#10243a;overflow-wrap:anywhere}
-.market-link:hover{border-color:var(--gold);text-decoration:underline}
+.market-link{display:inline-block;width:max-content;max-width:100%;color:#8fc7ff;font-size:12px;font-weight:650;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+.market-link:hover{text-decoration:underline;color:#c3e1ff}
 .install-note{color:var(--muted);font-size:12px;line-height:1.5;margin:0 2px 12px}
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 2px;color:var(--muted);font-size:13px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:14px}
@@ -49,10 +55,9 @@ footer{max-width:1500px;margin:auto;padding:10px 18px 30px;color:var(--muted);fo
 </style>
 </head>
 <body>
-<header><h1>Pokémon Card Collection</h1><p>Explore les cartes Pokémon, retrouve les extensions et coche celles que tu possèdes. Ta collection reste enregistrée sur ton appareil.</p></header>
+<header><h1>Pokémon Card Collection</h1><p>Explore les cartes Pokémon, retrouve les extensions et coche celles que tu possèdes. Ta collection reste enregistrée sur ton appareil.</p><button id="installBtn" class="header-install" type="button">⬇ Installer l’application</button></header>
 <main>
 <div class="topbar">
-<button id="installBtn" type="button">Installer l’application</button>
 <button id="helpBtn" type="button">Comment utiliser ?</button>
 <button id="exportBtn" type="button">Exporter ma collection</button>
 <button id="importBtn" type="button">Importer une sauvegarde</button>
@@ -65,14 +70,15 @@ footer{max-width:1500px;margin:auto;padding:10px 18px 30px;color:var(--muted);fo
 <div class="stat"><span>Extensions disponibles</span><b id="setCount">—</b></div>
 </section>
 <section class="filters" aria-label="Filtres du catalogue">
-<input id="search" type="search" placeholder="Rechercher un Pokémon ou un numéro…" autocomplete="off">
-<select id="language" aria-label="Langue"><option value="fr">Français</option><option value="en">English</option><option value="ja">日本語</option><option value="de">Deutsch</option><option value="es">Español</option><option value="it">Italiano</option></select>
-<select id="series" aria-label="Série"><option value="">Toutes les séries</option></select>
-<select id="set" aria-label="Extension"><option value="">Toutes les extensions</option></select>
-<select id="category" aria-label="Type de carte"><option value="">Tous les types</option><option value="Pokemon">Pokémon</option><option value="Trainer">Dresseur</option><option value="Energy">Énergie</option></select>
-<select id="rarity" aria-label="Rareté"><option value="">Toutes les raretés</option></select>
-<select id="variantFilter" aria-label="Version"><option value="">Toutes les versions</option><option value="normal">Normale</option><option value="holo">Holo</option><option value="reverse">Reverse</option><option value="wPromo">Promo</option></select>
-<select id="ownership" aria-label="Possession"><option value="all">Toute la collection</option><option value="owned">Cartes possédées</option><option value="missing">Cartes manquantes</option></select>
+<input id="search" type="search" placeholder="Rechercher un Pokémon ou un numéro…" autocomplete="off" aria-label="Rechercher une carte">
+<p class="filter-help">Choisis d’abord la langue, puis une série, puis l’extension pour afficher les cartes.</p>
+<div class="filter-group"><label for="language">Langue</label><select id="language" aria-label="Langue"><option value="fr">Français</option><option value="en">English</option><option value="ja">日本語</option><option value="de">Deutsch</option><option value="es">Español</option><option value="it">Italiano</option></select></div>
+<div class="filter-group"><label for="series">1. Série</label><select id="series" aria-label="Série"><option value="">Toutes les séries</option></select></div>
+<div class="filter-group"><label for="set">2. Extension</label><select id="set" aria-label="Extension"><option value="">Choisir une extension</option></select></div>
+<div class="filter-group"><label for="category">Type de carte</label><select id="category" aria-label="Type de carte"><option value="">Tous les types</option><option value="Pokemon">Pokémon</option><option value="Trainer">Dresseur</option><option value="Energy">Énergie</option></select></div>
+<div class="filter-group"><label for="rarity">Rareté</label><select id="rarity" aria-label="Rareté"><option value="">Toutes les raretés</option></select></div>
+<div class="filter-group"><label for="variantFilter">Version</label><select id="variantFilter" aria-label="Version"><option value="">Toutes les versions</option><option value="normal">Normale</option><option value="holo">Holo</option><option value="reverse">Reverse</option><option value="wPromo">Promo</option></select></div>
+<div class="filter-group"><label for="ownership">Collection</label><select id="ownership" aria-label="Possession"><option value="all">Toutes les cartes</option><option value="owned">Possédées</option><option value="missing">À obtenir</option></select></div>
 </section>
 <p class="install-note">Sur Android, utilise « Installer l’application ». Sur iPhone/iPad, ouvre dans Safari, touche Partager puis « Sur l’écran d’accueil ».</p>
 <div class="toolbar"><span id="resultCount">Choisis une extension pour afficher ses cartes.</span><button id="reload" type="button">Actualiser le catalogue</button></div>
@@ -89,7 +95,7 @@ const API='https://api.tcgdex.net/v2/';
 let sets=[],cards=[],owned=new Set(),installPrompt=null,loadToken=0;
 const isAppleMobile=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
 const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
-function updateInstallButton(){const b=$('installBtn');if(isStandalone()){b.textContent='Application installée';b.disabled=true}else{b.textContent='Installer l’application';b.disabled=false}}
+function updateInstallButton(){const b=$('installBtn');if(isStandalone()){b.textContent='✓ Application installée';b.disabled=true}else{b.textContent='⬇ Installer l’application';b.disabled=false}}
 updateInstallButton();
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;updateInstallButton()});
 async function installApp(){
@@ -114,9 +120,35 @@ function labelVariant(v){return VARIANT_NAMES[v]||v}
 function imageUrl(c){return c.image?c.image+'/high.webp':''}
 function fillSelect(id,items,first){const el=$(id),old=el.value;el.innerHTML='';const op=document.createElement('option');op.value='';op.textContent=first;el.append(op);for(const item of items){const o=document.createElement('option');o.value=item.value;o.textContent=item.label;el.append(o)}if([...el.options].some(o=>o.value===old))el.value=old}
 async function api(path){const r=await fetch(API+lang()+'/'+path);if(!r.ok)throw new Error('Réponse serveur '+r.status);return r.json()}
-async function loadSets(){setStatus('Chargement des séries et extensions…');$('cards').innerHTML='';try{const [s,series]=await Promise.all([api('sets'),api('series')]);sets=s||[];$('setCount').textContent=sets.length;fillSelect('series',series.map(x=>({value:x.id,label:x.name})).sort((a,b)=>a.label.localeCompare(b.label)), 'Toutes les séries');updateSetOptions();const newest=[...sets].sort((a,b)=>(b.releaseDate||'').localeCompare(a.releaseDate||''))[0];if(newest){$('set').value=newest.id;await loadSet(newest.id)}else setStatus('Aucune extension trouvée pour cette langue.',true)}catch(e){setStatus('Impossible de charger les extensions : '+e.message+'. Vérifie ta connexion puis actualise.',true)}}
-function updateSetOptions(){const seriesId=$('series').value;const filtered=sets.filter(s=>!seriesId||s.serie?.id===seriesId).sort((a,b)=>(b.releaseDate||'').localeCompare(a.releaseDate||''));fillSelect('set',filtered.map(s=>({value:s.id,label:s.name+' ('+(s.cardCount?.total??'?')+')'})),'Choisir une extension')}
-async function loadSet(id){if(!id){cards=[];$('cards').innerHTML='';stats();setStatus('Choisis une extension pour afficher ses cartes.');return}const token=++loadToken;setStatus('Chargement des cartes de l’extension…');$('cards').innerHTML='';try{const data=await api('sets/'+encodeURIComponent(id));if(token!==loadToken)return;const briefs=data.cards||[];$('resultCount').textContent='Récupération des détails de '+briefs.length+' cartes…';let index=0,details=new Array(briefs.length);async function worker(){while(index<briefs.length){const i=index++;try{details[i]=await api('cards/'+encodeURIComponent(briefs[i].id))}catch(e){details[i]=briefs[i]}}}await Promise.all(Array.from({length:Math.min(8,briefs.length)},worker));if(token!==loadToken)return;cards=details.filter(Boolean);fillSelect('rarity',[...new Set(cards.map(c=>c.rarity).filter(Boolean))].sort().map(x=>({value:x,label:x})),'Toutes les raretés');render()}catch(e){setStatus('Impossible de charger cette extension : '+e.message,true)}}
+function seriesIdOf(s){return s.serie?.id||s.series?.id||s.serieId||s.seriesId||''}
+function newestFirst(a,b){return (b.releaseDate||'').localeCompare(a.releaseDate||'')||String(b.id).localeCompare(String(a.id))}
+async function loadSets(){
+ setStatus('Chargement des séries et extensions…');$('cards').innerHTML='';cards=[];stats();
+ try{
+  const [setData,seriesData]=await Promise.all([api('sets'),api('series')]);
+  sets=Array.isArray(setData)?setData:[];
+  $('setCount').textContent=sets.length;
+  const seriesMap=new Map((Array.isArray(seriesData)?seriesData:[]).map(x=>[x.id,x.name]));
+  sets.forEach(s=>{const sid=seriesIdOf(s);if(sid&&!seriesMap.has(sid))seriesMap.set(sid,s.serie?.name||s.series?.name||sid)});
+  fillSelect('series',[...seriesMap].map(([value,label])=>({value,label})).sort((a,b)=>a.label.localeCompare(b.label)),'Toutes les séries');
+  const newest=[...sets].sort(newestFirst)[0];
+  if(newest){$('series').value=seriesIdOf(newest);updateSetOptions(newest.id);$('set').value=newest.id;await loadSet(newest.id)}
+  else{updateSetOptions();setStatus('Aucune extension trouvée pour cette langue.',true)}
+ }catch(e){setStatus('Impossible de charger les séries et extensions : '+e.message+'. Vérifie ta connexion puis actualise.',true)}
+}
+function updateSetOptions(preferredId=''){
+ const sid=$('series').value;
+ const filtered=sets.filter(s=>!sid||seriesIdOf(s)===sid).sort(newestFirst);
+ fillSelect('set',filtered.map(s=>({value:s.id,label:s.name+' · '+(s.releaseDate||'date inconnue')+' · '+(s.cardCount?.total??'?')+' cartes'})),'Choisir une extension');
+ if(preferredId&&filtered.some(s=>s.id===preferredId))$('set').value=preferredId;
+ return filtered;
+}
+function onSeriesChange(){
+ const available=updateSetOptions();
+ if(available.length){$('set').value=available[0].id;loadSet(available[0].id)}
+ else{$('set').value='';loadSet('')}
+}
+async function loadSet(id){const token=++loadToken;if(!id){cards=[];$('cards').innerHTML='';$('resultCount').textContent='Choisis une extension pour afficher ses cartes.';stats();setStatus('Choisis une extension pour afficher ses cartes.');return}setStatus('Chargement des cartes de l’extension…');$('cards').innerHTML='';try{const data=await api('sets/'+encodeURIComponent(id));if(token!==loadToken)return;const briefs=data.cards||[];$('resultCount').textContent='Récupération des détails de '+briefs.length+' cartes…';let index=0,details=new Array(briefs.length);async function worker(){while(index<briefs.length){const i=index++;try{details[i]=await api('cards/'+encodeURIComponent(briefs[i].id))}catch(e){details[i]=briefs[i]}}}await Promise.all(Array.from({length:Math.min(8,briefs.length)},worker));if(token!==loadToken)return;cards=details.filter(Boolean);fillSelect('rarity',[...new Set(cards.map(c=>c.rarity).filter(Boolean))].sort().map(x=>({value:x,label:x})),'Toutes les raretés');render()}catch(e){setStatus('Impossible de charger cette extension : '+e.message,true)}}
 function stats(){let total=0,count=0;for(const c of cards){for(const v of variantsFor(c)){total++;if(owned.has(keyFor(c,v)))count++}}$('total').textContent=total;$('owned').textContent=count;$('percent').textContent=(total?Math.round(count/total*100):0)+' %';$('progressBar').style.width=(total?count/total*100:0)+'%'}
 function render(){const q=$('search').value.trim().toLocaleLowerCase();const rarity=$('rarity').value,category=$('category').value,ownership=$('ownership').value,vf=$('variantFilter').value;let shown=cards.filter(c=>{const text=[c.name,c.id,c.localId,c.set?.name,c.illustrator].filter(Boolean).join(' ').toLocaleLowerCase();if(q&&!text.includes(q))return false;if(rarity&&c.rarity!==rarity)return false;if(category&&c.category!==category)return false;const vs=variantsFor(c);if(vf&&!vs.includes(vf))return false;const has=vs.some(v=>owned.has(keyFor(c,v)));if(ownership==='owned'&&!has)return false;if(ownership==='missing'&&has)return false;return true});$('cards').innerHTML='';const frag=document.createDocumentFragment();for(const c of shown){const card=document.createElement('article');card.className='card';const im=document.createElement('img');im.loading='lazy';im.alt='Carte Pokémon '+(c.name||c.id);im.src=imageUrl(c);im.onerror=()=>{im.style.opacity='.25';im.alt='Illustration indisponible'};card.append(im);const info=document.createElement('div');info.className='info';const name=document.createElement('div');name.className='name';name.textContent=c.name||c.id;info.append(name);const code=document.createElement('div');code.className='id';code.textContent=(c.set?.name||'')+' • '+(c.localId||c.id);info.append(code);
 const marketQuery=[c.name,c.id].filter(Boolean).join(' ');
@@ -125,7 +157,7 @@ marketLink.href='https://www.cardmarket.com/fr/Pokemon/Products/Singles?searchSt
 marketLink.target='_blank';marketLink.rel='noopener noreferrer';marketLink.textContent='Voir sur Cardmarket';
 marketLink.title='Rechercher '+marketQuery+' sur Cardmarket';info.append(marketLink);
 const meta=document.createElement('div');meta.className='meta';meta.textContent=[c.category,c.rarity,c.types?.join(' / '),c.hp?c.hp+' PV':''].filter(Boolean).join(' • ');info.append(meta);const chips=document.createElement('div');chips.className='variants';for(const v of variantsFor(c)){const chip=document.createElement('span');chip.className='variant';chip.textContent=labelVariant(v);chips.append(chip)}info.append(chips);for(const v of variantsFor(c)){const label=document.createElement('label');label.className='own';const cb=document.createElement('input');cb.type='checkbox';cb.checked=owned.has(keyFor(c,v));cb.addEventListener('change',()=>{const k=keyFor(c,v);if(cb.checked)owned.add(k);else owned.delete(k);save();stats()});label.append(cb,document.createTextNode('Je possède • '+labelVariant(v)));info.append(label)}card.append(info);frag.append(card)}$('cards').append(frag);$('resultCount').textContent=shown.length+' carte(s) affichée(s) sur '+cards.length;$('status').textContent=shown.length?'':'Aucune carte ne correspond à ces filtres.';stats()}
-$('series').addEventListener('change',()=>{updateSetOptions();$('set').value='';loadSet('')});
+$('series').addEventListener('change',onSeriesChange);
 $('set').addEventListener('change',e=>loadSet(e.target.value));
 ['search','rarity','category','ownership','variantFilter'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',render));
 $('language').addEventListener('change',()=>{cards=[];sets=[];owned=new Set();saved();loadSets()});
@@ -134,8 +166,6 @@ $('exportBtn').addEventListener('click',()=>{const data={format:'pokemon-card-co
 $('importBtn').addEventListener('click',()=>$('importFile').click());
 $('importFile').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const data=JSON.parse(await f.text());if(data.format!=='pokemon-card-collection'||!Array.isArray(data.owned)||!data.owned.every(x=>typeof x==='string'))throw new Error('Format invalide');owned=new Set(data.owned);save();render();setStatus('Sauvegarde importée : '+owned.size+' version(s) enregistrée(s).')}catch(err){alert('Fichier de sauvegarde Pokémon invalide ou illisible.')}e.target.value=''});
 $('helpBtn').addEventListener('click',()=>$('help').classList.add('open'));$('closeHelp').addEventListener('click',()=>$('help').classList.remove('open'));$('help').addEventListener('click',e=>{if(e.target===$('help'))$('help').classList.remove('open')});
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').hidden=false});
-$('installBtn').addEventListener('click',async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').hidden=true});
 saved();loadSets();if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
 </body></html>
