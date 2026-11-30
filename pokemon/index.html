@@ -100,21 +100,55 @@ const API='https://api.tcgdex.net/v2/';
 let sets=[],cards=[],owned=new Set(),installPrompt=null,loadToken=0;
 const isAppleMobile=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
 const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
-function updateInstallButton(){const b=$('installBtn');if(isStandalone()){b.textContent='✓ Application installée';b.disabled=true}else{b.textContent='⬇ Installer l’application';b.disabled=false}}
+function updateInstallButton(){
+ const button=$('installBtn');
+ if(isStandalone()){button.textContent='Application déjà installée';button.disabled=true;return;}
+ button.textContent='Installer l’application';button.disabled=false;
+}
 updateInstallButton();
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;updateInstallButton()});
+if(isAppleMobile&&!isStandalone()){$('installBtn').textContent='Installer sur l’écran d’accueil';}
+window.addEventListener('beforeinstallprompt',event=>{
+ event.preventDefault();
+ installPrompt=event;
+ $('installBtn').hidden=false;
+ $('installBtn').textContent='Installer l’application';
+ updateInstallButton();
+});
 async function installApp(){
- if(isStandalone()){alert('Pokémon Card Collection est déjà installée sur cet appareil.');return}
- if(installPrompt){const p=installPrompt;installPrompt=null;try{await p.prompt();const choice=await p.userChoice;$('status').textContent=choice?.outcome==='accepted'?'Installation confirmée !':'Installation annulée. Tu peux réessayer.'}catch(e){$('status').textContent='Utilise le menu de Chrome pour installer l’application.'}updateInstallButton();return}
- if(/android/i.test(navigator.userAgent)){
-  $('installHelp').classList.add('open');
+ if(isStandalone()){
+  alert('Pokémon Card Collection est déjà installée sur cet appareil.');
   return;
  }
- if(isAppleMobile){$('installHelp').classList.add('open');return}
- $('installHelp').classList.add('open');
+ if(installPrompt){
+  const promptEvent=installPrompt;
+  installPrompt=null;
+  promptEvent.prompt();
+  const choice=await promptEvent.userChoice;
+  if(choice?.outcome==='accepted'){
+   $('status').textContent='Installation confirmée. Pokémon Card Collection sera ajoutée à ton écran d’accueil.';
+  }else{
+   $('status').textContent='Installation annulée. Tu peux réessayer quand tu veux.';
+  }
+  updateInstallButton();
+  return;
+ }
+ if(isAppleMobile){
+  alert('Installation sur iPhone/iPad :\\n1. Ouvre ce site dans Safari.\\n2. Touche Partager.\\n3. Choisis « Sur l’écran d’accueil ».\\n4. Touche Ajouter.');
+  return;
+ }
+ if(/android/i.test(navigator.userAgent)){
+  alert('Le navigateur ne propose pas encore la fenêtre automatique.\\n\\nVérifie que tu es dans Google Chrome, puis :\\n1. Touche ⋮ en haut à droite.\\n2. Choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».\\n3. Confirme.\\n\\nSi cette option n’apparaît pas, recharge le site et réessaie.');
+  return;
+ }
+ alert('Ouvre le menu de ton navigateur et cherche « Installer l’application » ou « Ajouter à l’écran d’accueil ».');
 }
 $('installBtn').addEventListener('click',installApp);
-window.addEventListener('appinstalled',()=>{installPrompt=null;$('status').textContent='Pokémon Card Collection est installée !';updateInstallButton()});
+window.addEventListener('appinstalled',()=>{
+ installPrompt=null;
+ $('installBtn').hidden=true;
+ $('status').textContent='Application installée sur cet appareil.';
+ updateInstallButton();
+});
 
 const LANGS={fr:'Français',en:'English',ja:'日本語',de:'Deutsch',es:'Español',it:'Italiano'};
 const VARIANT_NAMES={normal:'Normale',holo:'Holo',reverse:'Reverse',firstEdition:'1re édition',wPromo:'Promo'};
@@ -173,7 +207,7 @@ function stats(){let total=0,count=0;for(const c of cards){for(const v of varian
 function render(){const q=$('search').value.trim().toLocaleLowerCase();const rarity=$('rarity').value,category=$('category').value,ownership=$('ownership').value,vf=$('variantFilter').value;let shown=cards.filter(c=>{const text=[c.name,c.id,c.localId,c.set?.name,c.illustrator].filter(Boolean).join(' ').toLocaleLowerCase();if(q&&!text.includes(q))return false;if(rarity&&c.rarity!==rarity)return false;if(category&&c.category!==category)return false;const vs=variantsFor(c);if(vf&&!vs.includes(vf))return false;const has=vs.some(v=>owned.has(keyFor(c,v)));if(ownership==='owned'&&!has)return false;if(ownership==='missing'&&has)return false;return true});$('cards').innerHTML='';const frag=document.createDocumentFragment();for(const c of shown){const card=document.createElement('article');card.className='card';const im=document.createElement('img');im.loading='lazy';im.alt='Carte Pokémon '+(c.name||c.id);im.src=imageUrl(c);im.onerror=()=>{im.style.opacity='.25';im.alt='Illustration indisponible'};card.append(im);const info=document.createElement('div');info.className='info';const name=document.createElement('div');name.className='name';name.textContent=c.name||c.id;info.append(name);const code=document.createElement('div');code.className='id';code.textContent=(c.set?.name||'')+' • '+(c.localId||c.id);info.append(code);
 // Comme sur One Piece : recherche Cardmarket automatique depuis la carte.
  // Pokémon utilise le nom + le numéro de collection pour retrouver la bonne impression.
- const marketQuery=[c.name,c.localId].filter(Boolean).join(' ').trim();
+ const marketQuery=[c.name,c.localId,c.set?.name].filter(Boolean).join(' ').trim();
  const marketLink=document.createElement('a');marketLink.className='market-link';
  marketLink.href='https://www.cardmarket.com/fr/Pokemon/Products/Singles?searchString='+encodeURIComponent(marketQuery);
  marketLink.target='_blank';marketLink.rel='noopener noreferrer';
