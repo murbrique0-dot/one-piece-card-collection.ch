@@ -115,13 +115,13 @@ window.addEventListener('beforeinstallprompt',event=>{
 });
 async function installApp(){
  if(isStandalone()){
-  alert('Pokémon Card Collection est déjà installée sur cet appareil.');
+  $('status').textContent='Pokémon Card Collection est déjà installée sur cet appareil.';
   return;
  }
  if(installPrompt){
   const promptEvent=installPrompt;
   installPrompt=null;
-  promptEvent.prompt();
+  await promptEvent.prompt();
   const choice=await promptEvent.userChoice;
   if(choice?.outcome==='accepted'){
    $('status').textContent='Installation confirmée. Pokémon Card Collection sera ajoutée à ton écran d’accueil.';
@@ -131,15 +131,9 @@ async function installApp(){
   updateInstallButton();
   return;
  }
- if(isAppleMobile){
-  alert('Installation sur iPhone/iPad :\\n1. Ouvre ce site dans Safari.\\n2. Touche Partager.\\n3. Choisis « Sur l’écran d’accueil ».\\n4. Touche Ajouter.');
-  return;
- }
- if(/android/i.test(navigator.userAgent)){
-  alert('Pour installer Pokémon Card Collection :\\n\\n1. Ouvre ce site dans Google Chrome (pas dans le navigateur intégré d’une autre application).\\n2. Touche les trois points ⋮ en haut à droite.\\n3. Choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».\\n4. Confirme.');
-  return;
- }
- alert('Ouvre le menu de ton navigateur et cherche « Installer l’application » ou « Ajouter à l’écran d’accueil ».');
+ // Si Chrome n'a pas encore envoyé beforeinstallprompt, afficher le guide
+ // existant (avec le raccourci d'ouverture dans Chrome), pas une alerte bloquante.
+ $('installHelp').classList.add('open');
 }
 $('installBtn').addEventListener('click',installApp);
 window.addEventListener('appinstalled',()=>{
@@ -203,10 +197,14 @@ function onSeriesChange(){
 async function loadSet(id){const token=++loadToken;if(!id){activeSet=null;cards=[];$('cards').innerHTML='';$('resultCount').textContent='Choisis une extension pour afficher ses cartes.';stats();setStatus('Choisis une extension pour afficher ses cartes.');return}activeSet=null;setStatus('Chargement des cartes de l’extension…');$('cards').innerHTML='';try{const data=await api('sets/'+encodeURIComponent(id));if(token!==loadToken)return;activeSet=data;const briefs=data.cards||[];$('resultCount').textContent='Récupération des détails de '+briefs.length+' cartes…';let index=0,details=new Array(briefs.length);async function worker(){while(index<briefs.length){const i=index++;try{details[i]=await api('cards/'+encodeURIComponent(briefs[i].id))}catch(e){details[i]=briefs[i]}}}await Promise.all(Array.from({length:Math.min(8,briefs.length)},worker));if(token!==loadToken)return;cards=details.filter(Boolean);fillSelect('rarity',[...new Set(cards.map(c=>c.rarity).filter(Boolean))].sort().map(x=>({value:x,label:x})),'Toutes les raretés');render()}catch(e){setStatus('Impossible de charger cette extension : '+e.message,true)}}
 function stats(){let total=0,count=0;for(const c of cards){for(const v of variantsFor(c)){total++;if(owned.has(keyFor(c,v)))count++}}$('total').textContent=total;$('owned').textContent=count;$('percent').textContent=(total?Math.round(count/total*100):0)+' %';$('progressBar').style.width=(total?count/total*100:0)+'%'}
 function render(){const q=$('search').value.trim().toLocaleLowerCase();const rarity=$('rarity').value,category=$('category').value,ownership=$('ownership').value,vf=$('variantFilter').value;let shown=cards.filter(c=>{const text=[c.name,c.id,c.localId,c.set?.name,c.illustrator].filter(Boolean).join(' ').toLocaleLowerCase();if(q&&!text.includes(q))return false;if(rarity&&c.rarity!==rarity)return false;if(category&&c.category!==category)return false;const vs=variantsFor(c);if(vf&&!vs.includes(vf))return false;const has=vs.some(v=>owned.has(keyFor(c,v)));if(ownership==='owned'&&!has)return false;if(ownership==='missing'&&has)return false;return true});$('cards').innerHTML='';const frag=document.createDocumentFragment();for(const c of shown){const card=document.createElement('article');card.className='card';const im=document.createElement('img');im.loading='lazy';im.alt='Carte Pokémon '+(c.name||c.id);im.src=imageUrl(c);im.onerror=()=>{im.style.opacity='.25';im.alt='Illustration indisponible'};card.append(im);const info=document.createElement('div');info.className='info';const name=document.createElement('div');name.className='name';name.textContent=c.name||c.id;info.append(name);const code=document.createElement('div');code.className='id';code.textContent=(c.set?.name||'')+' • '+(c.localId||c.id);info.append(code);
-// Même fonctionnement que le site One Piece : recherche Cardmarket
- // directement avec l'identification de la carte, ici son nom + son numéro.
+// Cardmarket : nom + code d'extension + numéro de collection.
+ // L'abréviation officielle correspond au code de recherche Cardmarket
+ // (ex. BS4 pour le Dracaufeu du Set de base).
  const cardNumber=String(c.localId||'').trim();
- const marketQuery=[String(c.name||'').trim(),cardNumber].filter(Boolean).join(' ').trim()||String(c.id||'').trim();
+ const setCode=String(activeSet?.abbreviation?.official||activeSet?.abbreviation?.localized||'').trim().toUpperCase();
+ const tcgCode=String(activeSet?.tcgOnline||'').trim().toUpperCase();
+ const collectorCode=setCode?(setCode.length<=2?setCode+cardNumber:setCode+' '+cardNumber):(tcgCode?(tcgCode+' '+cardNumber):'');
+ const marketQuery=[String(c.name||'').trim(),collectorCode].filter(Boolean).join(' ').trim()||String(c.id||'').trim();
  const marketLink=document.createElement('a');marketLink.className='market-link';
  marketLink.href='https://www.cardmarket.com/fr/Pokemon/Products/Singles?searchString='+encodeURIComponent(marketQuery);
  marketLink.target='_blank';marketLink.rel='noopener noreferrer';
