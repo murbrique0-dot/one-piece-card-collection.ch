@@ -92,6 +92,7 @@ footer{max-width:1500px;margin:auto;padding:10px 18px 30px;color:var(--muted);fo
 <footer>
 Les données du catalogue sont fournies par <a href="https://www.tcgdex.dev/" target="_blank" rel="noopener" style="color:#a9d2ff">TCGdex</a>. Pokémon et les illustrations des cartes appartiennent à leurs ayants droit. Ce site est un projet de collection non officiel, sans affiliation avec The Pokémon Company.
 </footer>
+<div id="installHelp" class="modal" role="dialog" aria-modal="true" aria-labelledby="installHelpTitle"><div class="modalbox"><h2 id="installHelpTitle">Installer Pokémon Card Collection</h2><p><b>Sur Android :</b> ouvre d’abord le site dans Google Chrome. Appuie sur les trois points ⋮ en haut à droite, puis sur « Installer l’application » ou « Ajouter à l’écran d’accueil », et confirme.</p><p><a href="intent://murbrique0-dot.github.io/one-piece-card-collection.ch/pokemon/#Intent;scheme=https;package=com.android.chrome;end" style="display:inline-block;padding:12px 16px;border-radius:10px;background:#ffd166;color:#172033;font-weight:800;text-decoration:none">Ouvrir le site dans Chrome</a></p><p><b>Sur iPhone :</b> ouvre le site dans Safari, touche Partager, puis « Sur l’écran d’accueil » et « Ajouter ».</p><div class="modalactions"><button id="closeInstallHelp" type="button">Fermer</button></div></div></div>
 <div id="help" class="modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle"><div class="modalbox"><h2 id="helpTitle">Bienvenue sur Pokémon Card Collection</h2><p>1. Choisis une langue, une série ou une extension. 2. Le catalogue affiche les cartes de l’extension sélectionnée. 3. Coche « Je possède » pour suivre ta collection. 4. Utilise Exporter pour garder une sauvegarde et Importer pour la restaurer sur cet appareil.</p><p>Les données et les illustrations sont chargées depuis TCGdex. La disponibilité des traductions peut varier selon les extensions.</p><div class="modalactions"><button id="closeHelp" type="button">Compris</button></div></div></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -104,10 +105,13 @@ updateInstallButton();
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;updateInstallButton()});
 async function installApp(){
  if(isStandalone()){alert('Pokémon Card Collection est déjà installée sur cet appareil.');return}
- if(installPrompt){const p=installPrompt;installPrompt=null;p.prompt();const choice=await p.userChoice;if(choice?.outcome==='accepted')$('status').textContent='Installation confirmée !';else $('status').textContent='Installation annulée. Tu peux réessayer.';updateInstallButton();return}
- if(isAppleMobile){alert('Pour installer sur iPhone/iPad :\\n1. Ouvre ce site dans Safari.\\n2. Touche Partager.\\n3. Choisis « Sur l’écran d’accueil ».\\n4. Touche Ajouter.');return}
- if(/android/i.test(navigator.userAgent)){alert('Pour installer sur Android :\\n1. Ouvre le site dans Google Chrome.\\n2. Touche ⋮ en haut à droite.\\n3. Choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».\\n4. Confirme.');return}
- alert('Ouvre le menu de ton navigateur et choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».')
+ if(installPrompt){const p=installPrompt;installPrompt=null;try{await p.prompt();const choice=await p.userChoice;$('status').textContent=choice?.outcome==='accepted'?'Installation confirmée !':'Installation annulée. Tu peux réessayer.'}catch(e){$('status').textContent='Utilise le menu de Chrome pour installer l’application.'}updateInstallButton();return}
+ if(/android/i.test(navigator.userAgent)){
+  $('installHelp').classList.add('open');
+  return;
+ }
+ if(isAppleMobile){$('installHelp').classList.add('open');return}
+ $('installHelp').classList.add('open');
 }
 $('installBtn').addEventListener('click',installApp);
 window.addEventListener('appinstalled',()=>{installPrompt=null;$('status').textContent='Pokémon Card Collection est installée !';updateInstallButton()});
@@ -182,7 +186,7 @@ $('reload').addEventListener('click',()=>loadSets());
 $('exportBtn').addEventListener('click',()=>{const data={format:'pokemon-card-collection',version:1,owned:[...owned],exportedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='ma-collection-pokemon.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
 $('importBtn').addEventListener('click',()=>$('importFile').click());
 $('importFile').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const data=JSON.parse(await f.text());if(data.format!=='pokemon-card-collection'||!Array.isArray(data.owned)||!data.owned.every(x=>typeof x==='string'))throw new Error('Format invalide');owned=new Set(data.owned);save();render();setStatus('Sauvegarde importée : '+owned.size+' version(s) enregistrée(s).')}catch(err){alert('Fichier de sauvegarde Pokémon invalide ou illisible.')}e.target.value=''});
-$('helpBtn').addEventListener('click',()=>$('help').classList.add('open'));$('closeHelp').addEventListener('click',()=>$('help').classList.remove('open'));$('help').addEventListener('click',e=>{if(e.target===$('help'))$('help').classList.remove('open')});
+$('helpBtn').addEventListener('click',()=>$('help').classList.add('open'));$('closeHelp').addEventListener('click',()=>$('help').classList.remove('open'));$('help').addEventListener('click',e=>{if(e.target===$('help'))$('help').classList.remove('open')});$('closeInstallHelp').addEventListener('click',()=>$('installHelp').classList.remove('open'));$('installHelp').addEventListener('click',e=>{if(e.target===$('installHelp'))$('installHelp').classList.remove('open')});
 saved();loadSets();if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
 </body></html>
