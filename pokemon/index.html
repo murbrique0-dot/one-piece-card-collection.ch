@@ -99,26 +99,21 @@ const $=id=>document.getElementById(id);
 const API='https://api.tcgdex.net/v2/';
 let sets=[],cards=[],owned=new Set(),installPrompt=null,loadToken=0;
 const isAppleMobile=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
-const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+// Ne pas déduire qu'une application est installée uniquement à partir
+// du mode d'affichage : certains navigateurs intégrés le signalent à tort.
 function updateInstallButton(){
  const button=$('installBtn');
- if(isStandalone()){button.textContent='Application déjà installée';button.disabled=true;return;}
- button.textContent='Installer l’application';button.disabled=false;
+ button.textContent=isAppleMobile?'Installer sur l’écran d’accueil':'Installer l’application';
+ button.disabled=false;
 }
 updateInstallButton();
-if(isAppleMobile&&!isStandalone()){$('installBtn').textContent='Installer sur l’écran d’accueil';}
 window.addEventListener('beforeinstallprompt',event=>{
  event.preventDefault();
  installPrompt=event;
  $('installBtn').hidden=false;
- $('installBtn').textContent='Installer l’application';
  updateInstallButton();
 });
 async function installApp(){
- if(isStandalone()){
-  alert('Pokémon Card Collection est déjà installée sur cet appareil.');
-  return;
- }
  if(installPrompt){
   const promptEvent=installPrompt;
   installPrompt=null;
@@ -145,8 +140,8 @@ async function installApp(){
 $('installBtn').addEventListener('click',installApp);
 window.addEventListener('appinstalled',()=>{
  installPrompt=null;
- $('installBtn').hidden=true;
- $('status').textContent='Application installée sur cet appareil.';
+ $('installBtn').hidden=false;
+ $('status').textContent='Installation confirmée. Tu peux maintenant ouvrir l’application depuis ton écran d’accueil.';
  updateInstallButton();
 });
 
