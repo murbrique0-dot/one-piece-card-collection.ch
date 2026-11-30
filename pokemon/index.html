@@ -211,7 +211,7 @@ function render(){const q=$('search').value.trim().toLocaleLowerCase();const rar
    // Solution de secours : code Cardmarket + numéro de collection.
    const cardNumber=String(c.localId||'').trim();
    const abbreviations=activeSet?.abbreviations||activeSet?.abbreviation||{};
-   const setCode=String(abbreviations.official||abbreviations[lang]||abbreviations.localized||'').trim().toUpperCase();
+   const setCode=String(abbreviations.official||abbreviations[lang()]||abbreviations.localized||'').trim().toUpperCase();
    const collectorCode=setCode?(setCode.length<=2?setCode+cardNumber:setCode+' '+cardNumber):'';
    const marketQuery=[String(c.name||'').trim(),collectorCode].filter(Boolean).join(' ').trim()||String(c.id||'').trim();
    marketLink.href='https://www.cardmarket.com/fr/Pokemon/Products/Singles?searchString='+encodeURIComponent(marketQuery);
