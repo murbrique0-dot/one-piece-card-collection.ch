@@ -118,6 +118,7 @@ function seriesIdOf(s){return s.serieId||s.serie?.id||s.series?.id||s.serie?.id|
 function newestFirst(a,b){return (b.releaseDate||'').localeCompare(a.releaseDate||'')||String(b.id).localeCompare(String(a.id))}
 async function loadSets(){
  const token=++loadToken;
+ const requestedLang=lang();
  setStatus('Chargement des séries Pokémon…');
  $('cards').innerHTML='';cards=[];sets=[];seriesCache=new Map();stats();
  $('series').disabled=true;$('set').disabled=true;
@@ -132,7 +133,7 @@ async function loadSets(){
   $('series').disabled=false;
   $('setCount').textContent='—';
   const rarityPromise=api('rarities').then(values=>{
-   if(token!==loadToken||!Array.isArray(values))return;
+   if(lang()!==requestedLang||!Array.isArray(values))return;
    fillSelect('rarity',values.map(x=>({value:String(x),label:String(x)})).sort((a,b)=>a.label.localeCompare(b.label)),'Toutes les raretés');
   }).catch(()=>{});
   const first=seriesItems[0];
