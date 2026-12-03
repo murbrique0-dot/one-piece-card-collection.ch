@@ -191,6 +191,6 @@ $('exportBtn').addEventListener('click',()=>{const data={format:'pokemon-card-co
 $('importBtn').addEventListener('click',()=>$('importFile').click());
 $('importFile').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const data=JSON.parse(await f.text());if(data.format!=='pokemon-card-collection'||!Array.isArray(data.owned)||!data.owned.every(x=>typeof x==='string'))throw new Error('Format invalide');owned=new Set(data.owned);save();render();setStatus('Sauvegarde importée : '+owned.size+' version(s) enregistrée(s).')}catch(err){alert('Fichier de sauvegarde Pokémon invalide ou illisible.')}e.target.value=''});
 $('helpBtn').addEventListener('click',()=>$('help').classList.add('open'));$('closeHelp').addEventListener('click',()=>$('help').classList.remove('open'));$('help').addEventListener('click',e=>{if(e.target===$('help'))$('help').classList.remove('open')});$('closeInstallHelp').addEventListener('click',()=>$('installHelp').classList.remove('open'));$('installHelp').addEventListener('click',e=>{if(e.target===$('installHelp'))$('installHelp').classList.remove('open')});
-saved();loadSets();if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+saved();loadSets();
 </script>
 </body></html>
