@@ -27,6 +27,7 @@
             ? (config.androidInstructions || "Dans Chrome, ouvre le menu puis choisis Installer l’application.")
             : (config.desktopInstructions || "Vérifie le menu ou la barre d’adresse de ton navigateur.");
       }
+      if (paragraphs[1]) paragraphs[1].hidden = !isAndroid;
       help.classList.add("open");
     } else if (message) {
       window.alert(message);
