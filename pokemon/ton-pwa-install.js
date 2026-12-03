@@ -29,8 +29,13 @@
       }
       if (paragraphs[1]) paragraphs[1].hidden = !isAndroid;
       help.classList.add("open");
-    } else if (message) {
-      window.alert(message);
+    } else {
+      const fallback = isAppleMobile
+        ? (config.iosInstructions || "Dans Safari, touche Partager puis « Sur l’écran d’accueil ».")
+        : isAndroid
+          ? (config.androidInstructions || "Dans Chrome, ouvre le menu ⋮ puis choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».")
+          : (config.desktopInstructions || "Utilise le menu ou la barre d’adresse du navigateur si l’installation est proposée.");
+      window.alert(message || fallback);
     }
   }
 
