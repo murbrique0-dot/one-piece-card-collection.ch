@@ -118,14 +118,36 @@ function seriesIdOf(s){return s.serieId||s.serie?.id||s.series?.id||s.serie?.id|
 function newestFirst(a,b){return (b.releaseDate||'').localeCompare(a.releaseDate||'')||String(b.id).localeCompare(String(a.id))}
 async function loadSets(){
  const token=++loadToken;
- setStatus('Chargement des séries et extensions…');$('cards').innerHTML='';cards=[];stats();
+ setStatus('Chargement des séries et extensions…');
+ $('cards').innerHTML='';cards=[];sets=[];stats();
+ $('series').disabled=true;$('set').disabled=true;
  try{
-  const seriesBriefs=await api('series');
+  const [seriesBriefs,rarityValues]=await Promise.all([
+   api('series'),
+   api('rarities').catch(()=>[])
+  ]);
   if(token!==loadToken)return;
-  const seriesDetails=await Promise.all((Array.isArray(seriesBriefs)?seriesBriefs:[]).map(async serie=>{
-   try{return await api('series/'+encodeURIComponent(serie.id))}
-   catch(e){return {...serie,sets:[]}}
-  }));
+  if(Array.isArray(rarityValues)&&rarityValues.length){
+   fillSelect('rarity',rarityValues.map(x=>({value:String(x),label:String(x)})).sort((a,b)=>a.label.localeCompare(b.label)),'Toutes les raretés');
+  }
+  if(!Array.isArray(seriesBriefs)||!seriesBriefs.length){
+   throw new Error('TCGdex ne renvoie aucune série dans cette langue');
+  }
+  const seriesDetails=new Array(seriesBriefs.length);
+  let next=0;
+  async function seriesWorker(){
+   while(next<seriesBriefs.length){
+    const i=next++;
+    const serie=seriesBriefs[i];
+    try{
+     const detail=await api('series/'+encodeURIComponent(serie.id));
+     seriesDetails[i]=detail;
+    }catch(e){
+     seriesDetails[i]={...serie,sets:[],_loadError:e.message};
+    }
+   }
+  }
+  await Promise.all(Array.from({length:Math.min(3,seriesBriefs.length)},()=>seriesWorker()));
   if(token!==loadToken)return;
   const seriesMap=new Map();
   const byId=new Map();
@@ -137,13 +159,27 @@ async function loadSets(){
    }
   }
   sets=[...byId.values()];
-  if(!sets.length)throw new Error('Les extensions ne sont pas disponibles depuis TCGdex');
+  if(!sets.length)throw new Error('Les séries répondent, mais TCGdex ne renvoie aucune extension. Essaie une autre langue ou actualise.');
   $('setCount').textContent=sets.length;
   fillSelect('series',[...seriesMap].map(([value,label])=>({value,label})).sort((a,b)=>a.label.localeCompare(b.label)),'Toutes les séries');
-  const newest=[...sets].sort(newestFirst)[0]||sets[sets.length-1];
-  if(newest){$('series').value=seriesIdOf(newest);updateSetOptions(newest.id);$('set').value=newest.id;await loadSet(newest.id)}
-  else{updateSetOptions();setStatus('Aucune extension trouvée pour cette langue.',true)}
- }catch(e){if(token===loadToken)setStatus('Impossible de charger les séries et extensions : '+e.message+'. Vérifie ta connexion puis actualise.',true)}
+  const newest=[...sets].sort(newestFirst)[0];
+  if(newest){
+   $('series').value=seriesIdOf(newest);
+   updateSetOptions(newest.id);
+   $('set').value=newest.id;
+   $('series').disabled=false;$('set').disabled=false;
+   await loadSet(newest.id);
+  }else{
+   $('series').disabled=false;$('set').disabled=false;
+   updateSetOptions();
+   setStatus('Aucune extension trouvée pour cette langue.',true);
+  }
+ }catch(e){
+  if(token===loadToken){
+   $('series').disabled=false;$('set').disabled=false;
+   setStatus('Chargement impossible : '+e.message+'. Vérifie la connexion puis touche « Actualiser le catalogue ». ',true);
+  }
+ }
 }
 function updateSetOptions(preferredId=''){
  const sid=$('series').value;
