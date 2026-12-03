@@ -1,4 +1,4 @@
-/* TON PWA INSTALL SYSTEM v1.0
+/* TON PWA INSTALL SYSTEM v1.1
    Installation PWA depuis le navigateur — aucun Play Store requis. */
 (() => {
   "use strict";
@@ -11,9 +11,6 @@
   const isAppleMobile = /iphone|ipad|ipod/i.test(navigator.userAgent) &&
     !window.MSStream;
   const isAndroid = /android/i.test(navigator.userAgent);
-  const isStandalone = () =>
-    window.matchMedia("(display-mode: standalone)").matches ||
-    window.navigator.standalone === true;
 
   function showHelp(message) {
     if (help) {
@@ -39,13 +36,9 @@
     }
   }
 
+  // Ne jamais déduire « déjà installée » du seul display-mode :
+  // certains navigateurs / webviews peuvent le signaler à tort.
   function refreshButton() {
-    if (isStandalone()) {
-      button.textContent = "Application déjà installée";
-      button.disabled = true;
-      button.setAttribute("aria-label", "Application déjà installée");
-      return;
-    }
     button.disabled = false;
     button.textContent = isAppleMobile
       ? "Installer sur l’écran d’accueil"
@@ -64,15 +57,11 @@
     refreshButton();
     const status = document.getElementById("status");
     if (status) status.textContent = config.appName
-      ? config.appName + " est installée sur cet appareil."
-      : "Application installée sur cet appareil.";
+      ? config.appName + " : installation confirmée par le navigateur."
+      : "Installation confirmée par le navigateur.";
   });
 
   button.addEventListener("click", async () => {
-    if (isStandalone()) {
-      refreshButton();
-      return;
-    }
     if (!window.isSecureContext) {
       showHelp("L’installation PWA nécessite une connexion HTTPS.");
       return;
@@ -97,7 +86,6 @@
   });
 
   window.addEventListener("pageshow", refreshButton);
-  window.matchMedia("(display-mode: standalone)").addEventListener?.("change", refreshButton);
   refreshButton();
 
   if ("serviceWorker" in navigator && window.isSecureContext) {
