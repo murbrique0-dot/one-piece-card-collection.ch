@@ -94,59 +94,12 @@ Les données du catalogue sont fournies par <a href="https://www.tcgdex.dev/" ta
 </footer>
 <div id="installHelp" class="modal" role="dialog" aria-modal="true" aria-labelledby="installHelpTitle"><div class="modalbox"><h2 id="installHelpTitle">Installer Pokémon Card Collection</h2><p><b>Sur Android :</b> ouvre d’abord le site dans Google Chrome. Appuie sur les trois points ⋮ en haut à droite, puis sur « Installer l’application » ou « Ajouter à l’écran d’accueil », et confirme.</p><p><a href="intent://murbrique0-dot.github.io/one-piece-card-collection.ch/pokemon/#Intent;scheme=https;package=com.android.chrome;end" style="display:inline-block;padding:12px 16px;border-radius:10px;background:#ffd166;color:#172033;font-weight:800;text-decoration:none">Ouvrir le site dans Chrome</a></p><p><b>Sur iPhone :</b> ouvre le site dans Safari, touche Partager, puis « Sur l’écran d’accueil » et « Ajouter ».</p><div class="modalactions"><button id="closeInstallHelp" type="button">Fermer</button></div></div></div>
 <div id="help" class="modal" role="dialog" aria-modal="true" aria-labelledby="helpTitle"><div class="modalbox"><h2 id="helpTitle">Bienvenue sur Pokémon Card Collection</h2><p>1. Choisis une langue, une série ou une extension. 2. Le catalogue affiche les cartes de l’extension sélectionnée. 3. Coche « Je possède » pour suivre ta collection. 4. Utilise Exporter pour garder une sauvegarde et Importer pour la restaurer sur cet appareil.</p><p>Les données et les illustrations sont chargées depuis TCGdex. La disponibilité des traductions peut varier selon les extensions.</p><div class="modalactions"><button id="closeHelp" type="button">Compris</button></div></div></div>
+<script src="./ton-pwa-config.js" defer></script>
+<script src="./ton-pwa-install.js" defer></script>
 <script>
 const $=id=>document.getElementById(id);
-const API='https://api.tcgdex.net/v2/';
-let sets=[],cards=[],owned=new Set(),installPrompt=null,loadToken=0,activeSet=null;
-const isAppleMobile=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
-const isAndroid=/android/i.test(navigator.userAgent);
-const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
-function updateInstallButton(){
- const button=$('installBtn');
- if(isStandalone()){button.textContent='Application déjà installée';button.disabled=true;return;}
- button.textContent=isAppleMobile?'Installer sur l’écran d’accueil':'Installer l’application';
- button.disabled=false;
-}
-updateInstallButton();
-window.addEventListener('beforeinstallprompt',event=>{
- event.preventDefault();
- installPrompt=event;
- $('installBtn').hidden=false;
- $('installBtn').textContent='Installer l’application';
- updateInstallButton();
-});
-async function installApp(){
- if(isStandalone()){
-  $('status').textContent='Pokémon Card Collection est déjà installée sur cet appareil.';
-  return;
- }
- if(installPrompt){
-  const promptEvent=installPrompt;
-  installPrompt=null;
-  promptEvent.prompt();
-  const choice=await promptEvent.userChoice;
-  $('status').textContent=choice?.outcome==='accepted'
-   ?'Installation confirmée. Pokémon Card Collection sera ajoutée à ton écran d’accueil.'
-   :'Installation annulée. Tu peux réessayer quand tu veux.';
-  updateInstallButton();
-  return;
- }
- if(isAppleMobile){
-  $('installHelp').classList.add('open');
-  return;
- }
- if(isAndroid){
-  $('installHelp').classList.add('open');
-  return;
- }
- $('installHelp').classList.add('open');
-}
-$('installBtn').addEventListener('click',installApp);
-window.addEventListener('appinstalled',()=>{
- installPrompt=null;
- $('status').textContent='Application installée sur cet appareil.';
- updateInstallButton();
-});
+let sets=[],cards=[],owned=new Set(),loadToken=0,activeSet=null;
+
 
 const LANGS={fr:'Français',en:'English',ja:'日本語',de:'Deutsch',es:'Español',it:'Italiano'};
 const VARIANT_NAMES={normal:'Normale',holo:'Holo',reverse:'Reverse',firstEdition:'1re édition',wPromo:'Promo'};
