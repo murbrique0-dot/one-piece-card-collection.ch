@@ -117,13 +117,16 @@ async function api(path){const r=await fetch(API+lang()+'/'+path);if(!r.ok)throw
 function seriesIdOf(s){return s.serieId||s.serie?.id||s.series?.id||s.serie?.id||''}
 function newestFirst(a,b){return (b.releaseDate||'').localeCompare(a.releaseDate||'')||String(b.id).localeCompare(String(a.id))}
 async function loadSets(){
+ const token=++loadToken;
  setStatus('Chargement des séries et extensions…');$('cards').innerHTML='';cards=[];stats();
  try{
   const seriesBriefs=await api('series');
+  if(token!==loadToken)return;
   const seriesDetails=await Promise.all((Array.isArray(seriesBriefs)?seriesBriefs:[]).map(async serie=>{
    try{return await api('series/'+encodeURIComponent(serie.id))}
    catch(e){return {...serie,sets:[]}}
   }));
+  if(token!==loadToken)return;
   const seriesMap=new Map();
   const byId=new Map();
   for(const serie of seriesDetails){
@@ -140,7 +143,7 @@ async function loadSets(){
   const newest=[...sets].sort(newestFirst)[0]||sets[sets.length-1];
   if(newest){$('series').value=seriesIdOf(newest);updateSetOptions(newest.id);$('set').value=newest.id;await loadSet(newest.id)}
   else{updateSetOptions();setStatus('Aucune extension trouvée pour cette langue.',true)}
- }catch(e){setStatus('Impossible de charger les séries et extensions : '+e.message+'. Vérifie ta connexion puis actualise.',true)}
+ }catch(e){if(token===loadToken)setStatus('Impossible de charger les séries et extensions : '+e.message+'. Vérifie ta connexion puis actualise.',true)}
 }
 function updateSetOptions(preferredId=''){
  const sid=$('series').value;
