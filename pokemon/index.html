@@ -97,6 +97,7 @@ Les données du catalogue sont fournies par <a href="https://www.tcgdex.dev/" ta
 <script src="./ton-pwa-config.js" defer></script>
 <script src="./ton-pwa-install.js" defer></script>
 <script>
+const API = 'https://api.tcgdex.net/v2/';
 const $=id=>document.getElementById(id);
 let sets=[],cards=[],owned=new Set(),loadToken=0,activeSet=null;
 
