@@ -179,21 +179,47 @@ function updateSetOptions(preferredId=''){
 async function onSeriesChange(autoLoad=false){
  const token=++loadToken;
  const sid=$('series').value;
- sets=allSets.filter(s=>!sid||s.serieId===sid).sort(newestFirst);
  cards=[];activeSet=null;
  $('cards').innerHTML='';stats();
- const filtered=updateSetOptions();
+ let filtered=allSets.filter(s=>!sid||s.serieId===sid).sort(newestFirst);
+ // Si l'index global ne relie pas les extensions à leur série, demander
+ // directement le détail de la série : TCGdex y fournit sa liste d'extensions.
+ if(sid&&!filtered.length){
+  try{
+   setStatus('Récupération des extensions de cette série…');
+   const detail=await api('series/'+encodeURIComponent(sid));
+   if(token!==loadToken)return;
+   const listed=Array.isArray(detail?.sets)?detail.sets:[];
+   if(listed.length){
+    const byId=new Map(allSets.map(s=>[s.id,s]));
+    for(const item of listed){
+     if(!item?.id)continue;
+     const previous=byId.get(item.id)||{};
+     byId.set(item.id,{...previous,...item,serieId:sid,serieName:detail.name||sid});
+    }
+    allSets=[...byId.values()];
+    filtered=allSets.filter(s=>s.serieId===sid).sort(newestFirst);
+   }
+  }catch(e){
+   if(token!==loadToken)return;
+   setStatus('Impossible de récupérer les extensions de cette série : '+e.message,true);
+  }
+ }
+ sets=filtered;
+ fillSelect('set',filtered.map(s=>({value:s.id,label:(s.name||s.id)+' · '+(s.releaseDate||'')+' · '+(s.cardCount?.total??'?')+' cartes'})),'Choisir une extension');
  $('set').disabled=!filtered.length;
  if(!filtered.length){
   $('resultCount').textContent='Aucune extension trouvée pour cette série.';
-  setStatus('Aucune extension disponible dans cette série.');
+  setStatus('La série est chargée, mais TCGdex ne renvoie aucune extension pour celle-ci.',true);
   return;
  }
  $('resultCount').textContent=filtered.length+' extension(s) disponible(s).';
- setStatus('Série chargée. Choisis une extension pour afficher ses cartes.');
- if(autoLoad||!$('set').value){
+ setStatus('Extensions chargées. Chargement des cartes…');
+ if(autoLoad||!$('set').value||!filtered.some(s=>s.id===$('set').value)){
   $('set').value=filtered[0].id;
   await loadSet(filtered[0].id);
+ }else{
+  await loadSet($('set').value);
  }
 }
 async function loadSet(id){const token=++loadToken;if(!id){activeSet=null;cards=[];$('cards').innerHTML='';$('resultCount').textContent='Choisis une extension pour afficher ses cartes.';stats();setStatus('Choisis une extension pour afficher ses cartes.');return}activeSet=null;setStatus('Chargement des cartes de l’extension…');$('cards').innerHTML='';try{const data=await api('sets/'+encodeURIComponent(id));if(token!==loadToken)return;activeSet=data;const briefs=data.cards||[];$('resultCount').textContent='Récupération des détails de '+briefs.length+' cartes…';let index=0,details=new Array(briefs.length);async function worker(){while(index<briefs.length){const i=index++;try{details[i]=await api('cards/'+encodeURIComponent(briefs[i].id))}catch(e){details[i]=briefs[i]}}}await Promise.all(Array.from({length:Math.min(8,briefs.length)},worker));if(token!==loadToken)return;cards=details.filter(Boolean);fillSelect('rarity',[...new Set(cards.map(c=>c.rarity).filter(Boolean))].sort().map(x=>({value:x,label:x})),'Toutes les raretés');render()}catch(e){setStatus('Impossible de charger cette extension : '+e.message,true)}}
