@@ -99,7 +99,7 @@ Les données du catalogue sont fournies par <a href="https://www.tcgdex.dev/" ta
 <script>
 const API = 'https://api.tcgdex.net/v2/';
 const $=id=>document.getElementById(id);
-let sets=[],cards=[],owned=new Set(),loadToken=0,activeSet=null,seriesCache=new Map();
+let sets=[],allSets=[],cards=[],owned=new Set(),loadToken=0,activeSet=null,seriesCache=new Map();
 
 
 const LANGS={fr:'Français',en:'English',ja:'日本語',de:'Deutsch',es:'Español',it:'Italiano'};
@@ -119,74 +119,81 @@ function newestFirst(a,b){return (b.releaseDate||'').localeCompare(a.releaseDate
 async function loadSets(){
  const token=++loadToken;
  const requestedLang=lang();
- setStatus('Chargement des séries Pokémon…');
- $('cards').innerHTML='';cards=[];sets=[];seriesCache=new Map();stats();
+ setStatus('Chargement du catalogue Pokémon…');
+ $('cards').innerHTML='';cards=[];sets=[];allSets=[];seriesCache=new Map();stats();
  $('series').disabled=true;$('set').disabled=true;
  fillSelect('series',[],'Chargement des séries…');
- fillSelect('set',[],'Choisis une série d’abord');
+ fillSelect('set',[],'Chargement des extensions…');
  try{
-  const seriesBriefs=await api('series');
-  if(token!==loadToken)return;
-  if(!Array.isArray(seriesBriefs)||!seriesBriefs.length)throw new Error('La liste des séries est vide.');
-  const seriesItems=seriesBriefs.filter(x=>x&&x.id).map(x=>({value:x.id,label:x.name||x.id})).sort((a,b)=>a.label.localeCompare(b.label));
-  fillSelect('series',seriesItems,'Choisir une série');
+  // Même logique robuste que le catalogue One Piece : charger un index global,
+  // puis construire les listes de filtres depuis les données réellement reçues.
+  // On évite de dépendre d'un second appel /series/{id} pour remplir les menus.
+  const setBriefs=await api('sets');
+  if(token!==loadToken||requestedLang!==lang())return;
+  if(!Array.isArray(setBriefs)||!setBriefs.length)throw new Error('La liste des extensions est vide.');
+  allSets=setBriefs.filter(s=>s&&s.id).map(s=>({...s,serieId:s.serie?.id||s.series?.id||s.serieId||s.seriesId||'',serieName:s.serie?.name||s.series?.name||''}));
+  const seriesMap=new Map();
+  for(const s of allSets){
+   const id=s.serieId;
+   if(!id)continue;
+   const previous=seriesMap.get(id);
+   const releaseDate=s.releaseDate||'';
+   if(!previous||releaseDate>previous.releaseDate)seriesMap.set(id,{value:id,label:s.serieName||id,releaseDate});
+  }
+  let seriesItems=[...seriesMap.values()].sort((a,b)=>b.releaseDate.localeCompare(a.releaseDate)||a.label.localeCompare(b.label));
+  // Secours pour les éventuels jeux de données dont les extensions n'exposent pas la série.
+  if(!seriesItems.length){
+   const seriesBriefs=await api('series');
+   if(token!==loadToken||requestedLang!==lang())return;
+   if(!Array.isArray(seriesBriefs)||!seriesBriefs.length)throw new Error('Aucune série disponible.');
+   seriesItems=seriesBriefs.filter(x=>x&&x.id).map(x=>({value:x.id,label:x.name||x.id,releaseDate:x.releaseDate||''})).sort((a,b)=>b.releaseDate.localeCompare(a.releaseDate));
+  }
+  fillSelect('series',seriesItems,'Toutes les séries');
   $('series').disabled=false;
-  $('setCount').textContent='—';
   const rarityPromise=api('rarities').then(values=>{
-   if(lang()!==requestedLang||!Array.isArray(values))return;
-   fillSelect('rarity',values.map(x=>({value:String(x),label:String(x)})).sort((a,b)=>a.label.localeCompare(b.label)),'Toutes les raretés');
+   if(requestedLang!==lang()||!Array.isArray(values))return;
+   fillSelect('rarity',values.map(x=>({value:String(x),label:String(x)})),'Toutes les raretés');
   }).catch(()=>{});
-  const first=seriesItems[0];
-  if(first){
-   $('series').value=first.value;
-   await onSeriesChange();
+  $('setCount').textContent=allSets.length;
+  // Afficher directement une extension récente, comme le catalogue One Piece
+  // affiche son catalogue sans obliger l'utilisateur à ouvrir un menu vide.
+  if(seriesItems.length){
+   $('series').value=seriesItems[0].value;
+   await onSeriesChange(true);
   }
   await rarityPromise;
  }catch(e){
   if(token===loadToken){
    $('series').disabled=false;$('set').disabled=false;
-   setStatus('Impossible de charger les séries : '+e.message+'. Vérifie la connexion puis actualise.',true);
+   setStatus('Impossible de charger le catalogue : '+e.message+'. Vérifie la connexion puis actualise.',true);
   }
  }
 }
 function updateSetOptions(preferredId=''){
  const sid=$('series').value;
- const filtered=sets.filter(s=>!sid||seriesIdOf(s)===sid).sort(newestFirst);
- fillSelect('set',filtered.map(s=>({value:s.id,label:s.name+' · '+(s.releaseDate||'')+' · '+(s.cardCount?.total??'?')+' cartes'})),'Choisir une extension');
+ const filtered=allSets.filter(s=>!sid||s.serieId===sid).sort(newestFirst);
+ fillSelect('set',filtered.map(s=>({value:s.id,label:(s.name||s.id)+' · '+(s.releaseDate||'')+' · '+(s.cardCount?.total??'?')+' cartes'})),'Choisir une extension');
  if(preferredId&&filtered.some(s=>s.id===preferredId))$('set').value=preferredId;
  return filtered;
 }
-async function onSeriesChange(){
+async function onSeriesChange(autoLoad=false){
  const token=++loadToken;
  const sid=$('series').value;
- sets=[];cards=[];activeSet=null;
+ sets=allSets.filter(s=>!sid||s.serieId===sid).sort(newestFirst);
+ cards=[];activeSet=null;
  $('cards').innerHTML='';stats();
- fillSelect('set',[],'Chargement des extensions…');
- $('set').disabled=true;
- if(!sid){fillSelect('set',[],'Choisis une série');$('setCount').textContent='—';loadSet('');return}
- try{
-  let detail=seriesCache.get(sid);
-  if(!detail){
-   detail=await api('series/'+encodeURIComponent(sid));
-   if(token!==loadToken)return;
-   if(!detail||!Array.isArray(detail.sets))throw new Error('La série ne contient pas de liste d’extensions.');
-   seriesCache.set(sid,detail);
-  }
-  if(token!==loadToken)return;
-  sets=detail.sets.filter(s=>s&&s.id).map(s=>({...s,serieId:sid,serieName:detail.name||sid}));
-  if(!sets.length)throw new Error('Aucune extension trouvée pour cette série.');
-  sets.sort(newestFirst);
-  $('setCount').textContent=sets.length;
-  fillSelect('set',sets.map(s=>({value:s.id,label:(s.name||s.id)+' · '+(s.releaseDate||'')+' · '+(s.cardCount?.total??'?')+' cartes'})),'Choisir une extension');
-  $('set').disabled=false;
-  $('resultCount').textContent='Choisis une extension pour afficher ses cartes.';
-  setStatus('Série chargée : '+(detail.name||sid)+'. Choisis une extension.');
- }catch(e){
-  if(token===loadToken){
-   $('set').disabled=false;
-   fillSelect('set',[],'Extensions indisponibles');
-   setStatus('Impossible de charger les extensions : '+e.message,true);
-  }
+ const filtered=updateSetOptions();
+ $('set').disabled=!filtered.length;
+ if(!filtered.length){
+  $('resultCount').textContent='Aucune extension trouvée pour cette série.';
+  setStatus('Aucune extension disponible dans cette série.');
+  return;
+ }
+ $('resultCount').textContent=filtered.length+' extension(s) disponible(s).';
+ setStatus('Série chargée. Choisis une extension pour afficher ses cartes.');
+ if(autoLoad||!$('set').value){
+  $('set').value=filtered[0].id;
+  await loadSet(filtered[0].id);
  }
 }
 async function loadSet(id){const token=++loadToken;if(!id){activeSet=null;cards=[];$('cards').innerHTML='';$('resultCount').textContent='Choisis une extension pour afficher ses cartes.';stats();setStatus('Choisis une extension pour afficher ses cartes.');return}activeSet=null;setStatus('Chargement des cartes de l’extension…');$('cards').innerHTML='';try{const data=await api('sets/'+encodeURIComponent(id));if(token!==loadToken)return;activeSet=data;const briefs=data.cards||[];$('resultCount').textContent='Récupération des détails de '+briefs.length+' cartes…';let index=0,details=new Array(briefs.length);async function worker(){while(index<briefs.length){const i=index++;try{details[i]=await api('cards/'+encodeURIComponent(briefs[i].id))}catch(e){details[i]=briefs[i]}}}await Promise.all(Array.from({length:Math.min(8,briefs.length)},worker));if(token!==loadToken)return;cards=details.filter(Boolean);fillSelect('rarity',[...new Set(cards.map(c=>c.rarity).filter(Boolean))].sort().map(x=>({value:x,label:x})),'Toutes les raretés');render()}catch(e){setStatus('Impossible de charger cette extension : '+e.message,true)}}
