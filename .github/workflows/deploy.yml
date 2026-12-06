@@ -46,6 +46,12 @@ jobs:
                   subprocess.run(['node', '--check', str(path)], check=True)
           print(f'Validated {len(js_scripts)} inline JavaScript block(s).')
           PY
+      - name: Check manga JavaScript syntax
+        run: |
+          for file in mangas/*.js; do
+            echo "Checking $file"
+            node --check "$file"
+          done
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
