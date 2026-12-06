@@ -39,7 +39,7 @@ footer{max-width:1250px;margin:auto;padding:0 18px 28px;color:var(--muted);font-
 </div>
 <section class="panel explorer">
 <h2>🌍 Catalogue mondial</h2>
-<p>Recherche dans plus de 100 000 fiches manga référencées par AniList. Les nombres de tomes sont ceux indiqués dans la base, pas toujours le nombre exact d'une édition papier dans ton pays.</p>
+<p>Explore le catalogue international AniList (titres japonais et internationaux). Il est très vaste mais ne recense pas absolument toutes les œuvres ni toutes les éditions papier. Les volumes sont des données indicatives : vérifie l'édition de ton pays.</p>
 <div class="catalog-tools"><input id="catalogSearch" type="search" placeholder="Chercher un manga (titre ou titre japonais…)" aria-label="Chercher dans le catalogue mondial"><button id="catalogSearchBtn">Rechercher</button><button id="catalogPopularBtn">Populaires</button></div>
 <div id="catalogResults" class="catalog-results" aria-live="polite"></div>
 <div id="catalogPages" class="catalog-pages hidden"><button id="catalogPrev">← Précédent</button><span id="catalogPageLabel">Page 1</span><button id="catalogNext">Suivant →</button></div>
@@ -60,10 +60,11 @@ const starter=[
  {id:'spy-family',name:'Spy x Family',author:'Tatsuya Endo',count:15,owned:[]},
  {id:'attack-on-titan',name:'L’Attaque des Titans',author:'Hajime Isayama',count:34,owned:[]},
  {id:'chainsaw-man',name:'Chainsaw Man',author:'Tatsuki Fujimoto',count:22,owned:[]},
- {id:'tokyo-revengers',name:'Tokyo Revengers',author:'Ken Wakui',count:31,owned:[]}
+ {id:'tokyo-revengers',name:'Tokyo Revengers',author:'Ken Wakui',count:31,owned:[]},
+ {id:'detective-conan',name:'Détective Conan',author:'Gosho Aoyama',count:1,owned:[],volumeCountKnown:false,source:'À vérifier'}
 ];
 let series=loadData(),editId=null,deferredInstall=null;
-function loadData(){try{const x=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(x))return x.map(s=>({...s,owned:Array.isArray(s.owned)?s.owned:[]}));}catch(e){}return starter.map(s=>({...s,owned:[]}));}
+function loadData(){try{const x=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(x)){const list=x.map(s=>({...s,owned:Array.isArray(s.owned)?s.owned:[]}));if(!list.some(s=>s.id==='detective-conan'||/detective conan|détective conan/i.test(s.name||'')))list.push({id:'detective-conan',name:'Détective Conan',author:'Gosho Aoyama',count:1,owned:[],volumeCountKnown:false,source:'À vérifier'});return list;}}catch(e){}return starter.map(s=>({...s,owned:[]}));}
 function save(){localStorage.setItem(KEY,JSON.stringify(series));}
 const $=id=>document.getElementById(id);
 function stats(){let owned=0,total=0;series.forEach(s=>{owned+=s.owned.length;total+=s.count});$('ownedTotal').textContent=owned;$('allTotal').textContent=total;$('percent').textContent=(total?Math.round(owned/total*100):0)+'%';$('globalProgress').style.width=(total?Math.min(100,owned/total*100):0)+'%';}
