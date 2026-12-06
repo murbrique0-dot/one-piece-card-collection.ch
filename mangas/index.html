@@ -63,7 +63,8 @@ const starter=[
  {id:'tokyo-revengers',name:'Tokyo Revengers',author:'Ken Wakui',count:31,owned:[]},
  {id:'detective-conan',name:'Détective Conan',author:'Gosho Aoyama',count:107,owned:[],volumeCountKnown:true,edition:'Édition française Kana',sourceUrl:'https://www.kana.fr/produit/detective-conan-t107/'}
 ];
-let series=loadData(),editId=null,deferredInstall=null;\nconst expandedSeries=new Set();
+let series=loadData(),editId=null,deferredInstall=null;
+const expandedSeries=new Set();
 function loadData(){try{const x=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(x)){const list=x.map(s=>({...s,owned:Array.isArray(s.owned)?s.owned:[]}));const one=list.find(s=>s.id==='one-piece');if(one&&one.count===110&&one.volumeCountKnown!==true){one.count=114;one.volumeCountKnown=true;one.edition='Édition française Glénat';one.sourceUrl='https://www.glenat.com/glenat-manga/series-one-piece/';}let con=list.find(s=>s.id==='detective-conan'||/detective conan|détective conan/i.test(s.name||''));if(!con){con={...starter.find(s=>s.id==='detective-conan'),owned:[]};list.push(con);}else if(con.count===1&&con.volumeCountKnown===false){con.count=107;con.volumeCountKnown=true;con.edition='Édition française Kana';con.sourceUrl='https://www.kana.fr/produit/detective-conan-t107/';}return list;}}catch(e){}return starter.map(s=>({...s,owned:[]}));}
 function save(){localStorage.setItem(KEY,JSON.stringify(series));}
 const $=id=>document.getElementById(id);
@@ -82,7 +83,9 @@ function render(){
   const title=document.createElement('div');title.className='series-title';
   const h=document.createElement('h2');h.textContent=s.name;const p=document.createElement('p');p.textContent=(s.author?s.author+' • ':'')+(s.edition?s.edition+' • ':'')+missing+' tome(s) manquant(s)'+(s.volumeCountKnown===false||s.volumeCountKnown===undefined?' • nombre à vérifier':'');
   title.append(h,p);const count=document.createElement('div');count.className='series-count';count.textContent=owned+'/'+s.count;
-  const toggle=document.createElement('button');toggle.type='button';toggle.className='open-volumes';toggle.textContent=expandedSeries.has(s.id)?'Masquer les tomes ▲':'Voir les tomes ▼';toggle.setAttribute('aria-expanded',String(expandedSeries.has(s.id)));\n  const toggleVolumes=()=>{if(expandedSeries.has(s.id))expandedSeries.delete(s.id);else expandedSeries.add(s.id);render();};head.addEventListener('click',toggleVolumes);head.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleVolumes();}});toggle.addEventListener('click',e=>{e.stopPropagation();toggleVolumes();});\n  head.append(cover,title,count,toggle);article.append(head);
+  const toggle=document.createElement('button');toggle.type='button';toggle.className='open-volumes';toggle.textContent=expandedSeries.has(s.id)?'Masquer les tomes ▲':'Voir les tomes ▼';toggle.setAttribute('aria-expanded',String(expandedSeries.has(s.id)));
+  const toggleVolumes=()=>{if(expandedSeries.has(s.id))expandedSeries.delete(s.id);else expandedSeries.add(s.id);render();};head.addEventListener('click',toggleVolumes);head.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleVolumes();}});toggle.addEventListener('click',e=>{e.stopPropagation();toggleVolumes();});
+  head.append(cover,title,count,toggle);article.append(head);
   const bar=document.createElement('div');bar.className='series-progress';const fill=document.createElement('div');fill.style.width=percent+'%';bar.append(fill);article.append(bar);
   const volumes=document.createElement('div');volumes.className='volumes'+(expandedSeries.has(s.id)?'':' hidden');
   for(let n=1;n<=s.count;n++){const label=document.createElement('label');label.className='vol'+(s.owned.includes(n)?' owned':'');label.title='Tome '+n;const cb=document.createElement('input');cb.type='checkbox';cb.checked=s.owned.includes(n);cb.setAttribute('aria-label','Tome '+n+' de '+s.name);cb.addEventListener('change',()=>{s.owned=cb.checked?[...s.owned,n]:s.owned.filter(v=>v!==n);save();render();});const txt=document.createElement('span');txt.textContent=n;label.append(cb,txt);volumes.append(label);}
