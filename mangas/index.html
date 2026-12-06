@@ -51,7 +51,7 @@ footer{max-width:1250px;margin:auto;padding:0 18px 28px;color:var(--muted);font-
 <script>
 const KEY='manga-collection-v1';
 const starter=[
- {id:'one-piece',name:'One Piece',author:'Eiichiro Oda',count:110,owned:[]},
+ {id:'one-piece',name:'One Piece',author:'Eiichiro Oda',count:114,owned:[],volumeCountKnown:true,edition:'Édition française Glénat',sourceUrl:'https://www.glenat.com/glenat-manga/series-one-piece/'},
  {id:'naruto',name:'Naruto',author:'Masashi Kishimoto',count:72,owned:[]},
  {id:'dragon-ball',name:'Dragon Ball',author:'Akira Toriyama',count:42,owned:[]},
  {id:'demon-slayer',name:'Demon Slayer',author:'Koyoharu Gotouge',count:23,owned:[]},
@@ -61,10 +61,10 @@ const starter=[
  {id:'attack-on-titan',name:'L’Attaque des Titans',author:'Hajime Isayama',count:34,owned:[]},
  {id:'chainsaw-man',name:'Chainsaw Man',author:'Tatsuki Fujimoto',count:22,owned:[]},
  {id:'tokyo-revengers',name:'Tokyo Revengers',author:'Ken Wakui',count:31,owned:[]},
- {id:'detective-conan',name:'Détective Conan',author:'Gosho Aoyama',count:1,owned:[],volumeCountKnown:false,source:'À vérifier'}
+ {id:'detective-conan',name:'Détective Conan',author:'Gosho Aoyama',count:107,owned:[],volumeCountKnown:true,edition:'Édition française Kana',sourceUrl:'https://www.kana.fr/produit/detective-conan-t107/'}
 ];
 let series=loadData(),editId=null,deferredInstall=null;
-function loadData(){try{const x=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(x)){const list=x.map(s=>({...s,owned:Array.isArray(s.owned)?s.owned:[]}));if(!list.some(s=>s.id==='detective-conan'||/detective conan|détective conan/i.test(s.name||'')))list.push({id:'detective-conan',name:'Détective Conan',author:'Gosho Aoyama',count:1,owned:[],volumeCountKnown:false,source:'À vérifier'});return list;}}catch(e){}return starter.map(s=>({...s,owned:[]}));}
+function loadData(){try{const x=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(x)){const list=x.map(s=>({...s,owned:Array.isArray(s.owned)?s.owned:[]}));const one=list.find(s=>s.id==='one-piece');if(one&&one.count===110&&one.volumeCountKnown!==true){one.count=114;one.volumeCountKnown=true;one.edition='Édition française Glénat';one.sourceUrl='https://www.glenat.com/glenat-manga/series-one-piece/';}let con=list.find(s=>s.id==='detective-conan'||/detective conan|détective conan/i.test(s.name||''));if(!con){con={...starter.find(s=>s.id==='detective-conan'),owned:[]};list.push(con);}else if(con.count===1&&con.volumeCountKnown===false){con.count=107;con.volumeCountKnown=true;con.edition='Édition française Kana';con.sourceUrl='https://www.kana.fr/produit/detective-conan-t107/';}return list;}}catch(e){}return starter.map(s=>({...s,owned:[]}));}
 function save(){localStorage.setItem(KEY,JSON.stringify(series));}
 const $=id=>document.getElementById(id);
 function stats(){let owned=0,total=0;series.forEach(s=>{owned+=s.owned.length;total+=s.count});$('ownedTotal').textContent=owned;$('allTotal').textContent=total;$('percent').textContent=(total?Math.round(owned/total*100):0)+'%';$('globalProgress').style.width=(total?Math.min(100,owned/total*100):0)+'%';}
@@ -80,7 +80,7 @@ function render(){
   const head=document.createElement('div');head.className='series-head';
   const cover=document.createElement('div');cover.className='cover';cover.textContent=s.name.trim().charAt(0).toUpperCase()||'M';
   const title=document.createElement('div');title.className='series-title';
-  const h=document.createElement('h2');h.textContent=s.name;const p=document.createElement('p');p.textContent=(s.author?s.author+' • ':'')+missing+' tome(s) manquant(s)'+(s.volumeCountKnown===false||s.volumeCountKnown===undefined?' • nombre à vérifier':'');
+  const h=document.createElement('h2');h.textContent=s.name;const p=document.createElement('p');p.textContent=(s.author?s.author+' • ':'')+(s.edition?s.edition+' • ':'')+missing+' tome(s) manquant(s)'+(s.volumeCountKnown===false||s.volumeCountKnown===undefined?' • nombre à vérifier':'');
   title.append(h,p);const count=document.createElement('div');count.className='series-count';count.textContent=owned+'/'+s.count;
   head.append(cover,title,count);article.append(head);
   const bar=document.createElement('div');bar.className='series-progress';const fill=document.createElement('div');fill.style.width=percent+'%';bar.append(fill);article.append(bar);
@@ -114,4 +114,5 @@ save();render();
 </script>
 <script src="./catalogue.js"></script>
 <script src="./verification.js"></script>
+<script src="./updates.js"></script>
 </body></html>
