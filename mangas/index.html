@@ -19,7 +19,7 @@ main{max-width:1250px;margin:auto;padding:18px}.stats{display:grid;grid-template
 dialog{width:min(480px,calc(100% - 24px));background:#211d2b;color:var(--text);border:1px solid #70558e;border-radius:16px;padding:20px}dialog::backdrop{background:#000b}dialog h2{margin-top:0;color:#e0c8ff}form{display:grid;gap:10px}form label{display:grid;gap:5px;color:var(--muted);font-size:13px}form input{width:100%}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
 footer{max-width:1250px;margin:auto;padding:0 18px 28px;color:var(--muted);font-size:12px;line-height:1.6}
 @media(max-width:620px){main{padding:11px}.stats{gap:7px}.stat{padding:10px}.stat b{font-size:21px}.toolbar{grid-template-columns:1fr 1fr}.toolbar input{grid-column:1/-1}.series-head{gap:9px;padding:10px}.cover{width:46px;height:62px}.series-title h2{font-size:15px}.series-count{font-size:11px}.volumes{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:0 10px 11px}}
-</style>
+.explorer{margin:0 0 14px}.explorer h2{margin:0 0 6px;color:#e0c8ff;font-size:19px}.explorer p{margin:0 0 10px;color:var(--muted);font-size:13px;line-height:1.5}.catalog-tools{display:grid;grid-template-columns:1fr auto auto;gap:8px}.catalog-tools input{min-width:0}.catalog-results{display:grid;gap:8px;margin-top:12px}.catalog-card{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;background:#15121d}.catalog-card img{width:48px;height:68px;object-fit:cover;border-radius:6px;background:#29213a}.catalog-info{flex:1;min-width:0}.catalog-info b{display:block}.catalog-info small{display:block;color:var(--muted);line-height:1.45;margin-top:3px}.catalog-card button{white-space:nowrap;font-size:12px;padding:8px}.catalog-pages{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;color:var(--muted);font-size:12px}.source-note{font-size:11px;color:var(--muted);padding:0 13px 10px}@media(max-width:620px){.catalog-tools{grid-template-columns:1fr 1fr}.catalog-tools input{grid-column:1/-1}.catalog-card{align-items:flex-start}.catalog-card button{padding:7px 8px}}</style>
 </head>
 <body>
 <header><div class="eyebrow">TA BIBLIOTHÈQUE PERSONNELLE</div><h1>📚 Manga Collection</h1><p>Retrouve tes séries, coche les tomes que tu possèdes et repère rapidement ceux qu'il te manque.</p></header>
@@ -37,7 +37,14 @@ footer{max-width:1250px;margin:auto;padding:0 18px 28px;color:var(--muted);font-
 <div class="actions">
  <button id="addSeries">＋ Ajouter une série</button><button id="export">Exporter ma collection</button><button id="import">Importer une sauvegarde</button><button id="install" class="hidden">Installer l’application</button><input id="file" type="file" accept="application/json" class="hidden">
 </div>
-<div id="seriesList" class="series-list"></div><p id="status" class="empty" role="status">Ta collection est enregistrée automatiquement sur cet appareil.</p>
+<section class="panel explorer">
+<h2>🌍 Catalogue mondial</h2>
+<p>Recherche dans plus de 100 000 fiches manga référencées par AniList. Les nombres de tomes sont ceux indiqués dans la base, pas toujours le nombre exact d'une édition papier dans ton pays.</p>
+<div class="catalog-tools"><input id="catalogSearch" type="search" placeholder="Chercher un manga (titre ou titre japonais…)" aria-label="Chercher dans le catalogue mondial"><button id="catalogSearchBtn">Rechercher</button><button id="catalogPopularBtn">Populaires</button></div>
+<div id="catalogResults" class="catalog-results" aria-live="polite"></div>
+<div id="catalogPages" class="catalog-pages hidden"><button id="catalogPrev">← Précédent</button><span id="catalogPageLabel">Page 1</span><button id="catalogNext">Suivant →</button></div>
+<p id="catalogMessage" role="status" style="margin:9px 0 0"></p>
+</section><div id="seriesList" class="series-list"></div><p id="status" class="empty" role="status">Ta collection est enregistrée automatiquement sur cet appareil.</p>
 </main>
 <footer>Les nombres de tomes sont modifiables : ils peuvent varier selon l'édition, le pays et les nouvelles sorties. Tes coches sont sauvegardées automatiquement sur cet appareil. Pense à exporter une sauvegarde pour la transférer sur un autre appareil.</footer>
 <dialog id="editor"><form id="seriesForm"><h2 id="dialogTitle">Ajouter une série</h2><label>Nom du manga<input id="seriesName" required maxlength="80" placeholder="Ex. One Piece"></label><label>Nombre de tomes à suivre<input id="volumeCount" required type="number" min="1" max="500" value="1"></label><label>Auteur (facultatif)<input id="author" maxlength="80" placeholder="Nom de l’auteur"></label><div class="dialog-actions"><button type="button" id="cancel">Annuler</button><button type="submit">Enregistrer</button></div></form></dialog>
@@ -72,7 +79,7 @@ function render(){
   const head=document.createElement('div');head.className='series-head';
   const cover=document.createElement('div');cover.className='cover';cover.textContent=s.name.trim().charAt(0).toUpperCase()||'M';
   const title=document.createElement('div');title.className='series-title';
-  const h=document.createElement('h2');h.textContent=s.name;const p=document.createElement('p');p.textContent=(s.author?s.author+' • ':'')+missing+' tome(s) manquant(s)';
+  const h=document.createElement('h2');h.textContent=s.name;const p=document.createElement('p');p.textContent=(s.author?s.author+' • ':'')+missing+' tome(s) manquant(s)'+(s.volumeCountKnown===false||s.volumeCountKnown===undefined?' • nombre à vérifier':'');
   title.append(h,p);const count=document.createElement('div');count.className='series-count';count.textContent=owned+'/'+s.count;
   head.append(cover,title,count);article.append(head);
   const bar=document.createElement('div');bar.className='series-progress';const fill=document.createElement('div');fill.style.width=percent+'%';bar.append(fill);article.append(bar);
@@ -91,7 +98,7 @@ function render(){
 function openEditor(id=null){editId=id;const s=series.find(x=>x.id===id);$('dialogTitle').textContent=s?'Modifier la série':'Ajouter une série';$('seriesName').value=s?.name||'';$('volumeCount').value=s?.count||1;$('author').value=s?.author||'';$('editor').showModal();}
 $('addSeries').addEventListener('click',()=>openEditor());$('cancel').addEventListener('click',()=>$('editor').close());
 $('seriesForm').addEventListener('submit',e=>{e.preventDefault();const name=$('seriesName').value.trim(),count=Number($('volumeCount').value),author=$('author').value.trim();if(!name||!Number.isInteger(count)||count<1||count>500)return;
- if(editId){const s=series.find(x=>x.id===editId);s.name=name;s.author=author;s.count=count;s.owned=s.owned.filter(n=>n<=count);}else{const id='manga-'+Date.now();series.push({id,name,author,count,owned:[]});}
+ if(editId){const s=series.find(x=>x.id===editId);s.name=name;s.author=author;s.count=count;s.volumeCountKnown=true;s.owned=s.owned.filter(n=>n<=count);}else{const id='manga-'+Date.now();series.push({id,name,author,count,owned:[],volumeCountKnown:true});}
  save();$('editor').close();render();});
 ['search','filter','sort'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',render));
 $('export').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({format:'manga-collection',version:1,series},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ma-collection-mangas.json';a.click();URL.revokeObjectURL(url);});
@@ -102,4 +109,5 @@ $('install').addEventListener('click',async()=>{if(!deferredInstall)return;defer
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 save();render();
 </script>
+<script src="./catalogue.js"></script>
 </body></html>
