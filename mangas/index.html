@@ -76,7 +76,7 @@ function render(){
  $('seriesList').innerHTML='';
  items.forEach(s=>{
   const owned=s.owned.length,percent=s.count?Math.round(owned/s.count*100):0,missing=s.count-owned;
-  const article=document.createElement('section');article.className='series';
+  const article=document.createElement('section');article.className='series';article.dataset.seriesId=s.id;
   const head=document.createElement('div');head.className='series-head';
   const cover=document.createElement('div');cover.className='cover';cover.textContent=s.name.trim().charAt(0).toUpperCase()||'M';
   const title=document.createElement('div');title.className='series-title';
@@ -115,4 +115,5 @@ save();render();
 <script src="./catalogue.js"></script>
 <script src="./verification.js"></script>
 <script src="./updates.js"></script>
+<script src="./global-library.js"></script>
 </body></html>
