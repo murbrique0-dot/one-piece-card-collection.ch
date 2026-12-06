@@ -1,0 +1,116 @@
+// Catalogue multi-sources et suivi des éditions par langue.
+// AniList : mangas, one-shots, manhwa/manhua et light novels.
+// Google Books : livres, artbooks et guides. Aucune base publique ne couvre toutes les éditions mondiales.
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const root=document.querySelector('main');
+if(!root)return;
+const panel=document.createElement('section');
+panel.className='panel';
+panel.style.cssText='margin:0 0 14px;line-height:1.5';
+panel.innerHTML='<h2 style="margin:0 0 6px;color:#e0c8ff;font-size:19px">🌐 Bibliothèque internationale et éditions</h2><p style="margin:0 0 10px;color:#aaa1b5;font-size:13px">Recherche complémentaire : mangas, light novels, one-shots, manhwa, manhua, artbooks et guides. Ajoute une œuvre, puis crée une fiche distincte pour chaque édition (langue, éditeur, format et nombre de tomes).</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input id="globalQuery" placeholder="Titre, auteur ou ISBN…" aria-label="Recherche internationale" style="grid-column:1/-1;background:#15121d;color:#fff;border:1px solid #393244;border-radius:9px;padding:11px"><select id="globalKind" style="background:#15121d;color:#fff;border:1px solid #393244;border-radius:9px;padding:10px"><option value="all">Toutes les catégories</option><option value="manga">Manga</option><option value="novel">Light novel / roman</option><option value="oneshot">One-shot</option><option value="manhwa">Manhwa</option><option value="manhua">Manhua</option><option value="artbook">Artbook</option><option value="guide">Guide / livre dérivé</option></select><select id="globalLang" style="background:#15121d;color:#fff;border:1px solid #393244;border-radius:9px;padding:10px"><option value="">Toutes les langues</option><option value="fr">Français</option><option value="ja">Japonais</option><option value="en">Anglais</option><option value="de">Allemand</option><option value="it">Italien</option><option value="es">Espagnol</option><option value="ko">Coréen</option><option value="zh">Chinois</option><option value="pt">Portugais</option><option value="ru">Russe</option></select></div><div style="display:flex;gap:8px;margin-top:8px"><button id="globalSearch" type="button">Rechercher</button><button id="globalClear" type="button">Effacer</button></div><div id="globalResults" style="display:grid;gap:8px;margin-top:12px" aria-live="polite"></div><p id="globalStatus" role="status" style="color:#aaa1b5;font-size:12px;margin:8px 0 0">Sources : AniList et Google Books. Les résultats dépendent de leurs catalogues.</p>';
+const list=document.getElementById('seriesList');
+root.insertBefore(panel,list||null);
+const css=document.createElement('style');
+css.textContent='.edition-area{padding:0 13px 13px}.edition-area details{border-top:1px solid #393244;padding-top:9px}.edition-area summary{cursor:pointer;color:#d9baff;font-weight:700}.edition-card{margin-top:9px;padding:10px;background:#15121d;border:1px solid #393244;border-radius:10px}.edition-card h4{margin:0 0 4px;font-size:14px}.edition-card p{margin:0 0 8px;color:#aaa1b5;font-size:12px}.edition-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(43px,1fr));gap:5px}.edition-volume{display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 2px;border:1px solid #393244;border-radius:7px;font-size:11px;color:#aaa1b5}.edition-volume input{accent-color:#77d8ad}.edition-form{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}.edition-form input,.edition-form select{min-width:0;width:100%;background:#100e16;color:#fff;border:1px solid #393244;border-radius:8px;padding:9px}.edition-form button{grid-column:1/-1}.global-result{display:flex;gap:9px;align-items:center;padding:9px;background:#15121d;border:1px solid #393244;border-radius:10px}.global-result img{width:45px;height:64px;object-fit:cover;border-radius:5px}.global-result .meta{flex:1;min-width:0}.global-result b{display:block}.global-result small{display:block;color:#aaa1b5;font-size:11px;line-height:1.4}.global-result button{font-size:12px;padding:8px}.edition-delete{margin-top:8px;font-size:11px;padding:6px 8px}';
+document.head.append(css);
+
+function safeCount(n){return Number.isInteger(n)&&n>0?Math.min(n,500):1;}
+function addWork(item,button){
+ const title=(item.title||'').trim();
+ if(!title)return;
+ const existing=series.find(s=>(item.sourceId&&s.sourceId===item.sourceId)||s.name.toLocaleLowerCase('fr')===title.toLocaleLowerCase('fr'));
+ if(existing){button.textContent='Déjà ajouté';button.disabled=true;return;}
+ const count=safeCount(item.count);
+ const id='global-'+(item.sourceId||Date.now()+'-'+Math.random().toString(36).slice(2,7));
+ series.push({id,sourceId:item.sourceId||'',name:title,author:item.author||'',count,owned:[],volumeCountKnown:!!item.known,kind:item.kind||'book',source:item.source||'',sourceUrl:item.url||'',editions:[]});
+ save();render();
+ button.textContent='Ajouté ✓';button.disabled=true;
+}
+function card(item){
+ const wrap=document.createElement('div');wrap.className='global-result';
+ if(item.image){const img=document.createElement('img');img.src=item.image;img.alt='';img.loading='lazy';wrap.append(img);}
+ const meta=document.createElement('div');meta.className='meta';
+ const title=document.createElement('b');title.textContent=item.title||'Titre inconnu';
+ const small=document.createElement('small');small.textContent=[item.author,item.kindLabel,item.extra,item.source].filter(Boolean).join(' • ');
+ meta.append(title,small);wrap.append(meta);
+ const btn=document.createElement('button');btn.textContent='＋ Ajouter';btn.addEventListener('click',()=>addWork(item,btn));wrap.append(btn);
+ return wrap;
+}
+async function anilist(q,kind,lang){
+ const formats={manga:'MANGA',novel:'NOVEL',oneshot:'ONE_SHOT',manhwa:'MANHWA',manhua:'MANHUA'};
+ const fmt=formats[kind]||null;
+ const query='query($page:Int,$search:String,$format:MediaFormat){Page(page:$page,perPage:15){media(type:MANGA,search:$search,format:$format,isAdult:false,sort:SEARCH_MATCH){id title{romaji english native} format countryOfOrigin volumes startDate{year} siteUrl coverImage{large} staff(perPage:2){edges{node{name{full}}}}}}}';
+ const response=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query,variables:{page:1,search:q,format:fmt}})});
+ if(!response.ok)throw new Error('AniList indisponible ('+response.status+').');
+ const json=await response.json();if(json.errors)throw new Error('Erreur AniList.');
+ return (json.data.Page.media||[]).map(m=>({title:m.title.english||m.title.romaji||m.title.native,author:m.staff?.edges?.[0]?.node?.name?.full||'',count:m.volumes,known:Number.isInteger(m.volumes)&&m.volumes>0,sourceId:'anilist-'+m.id,source:'AniList',url:m.siteUrl,image:m.coverImage?.large,kind:kind==='novel'?'light-novel':'manga',kindLabel:m.format||kind,extra:[m.countryOfOrigin,m.startDate?.year].filter(Boolean).join(' • ')}));
+}
+async function googleBooks(q,kind,lang){
+ let query=q;
+ if(kind==='artbook')query+=' artbook';
+ if(kind==='guide')query+=' manga guide OR anime guide';
+ if(kind==='novel')query+=' light novel';
+ const params=new URLSearchParams({q:'intitle:'+query,maxResults:'15',printType:'books'});
+ if(lang)params.set('langRestrict',lang);
+ const response=await fetch('https://www.googleapis.com/books/v1/volumes?'+params.toString());
+ if(!response.ok)throw new Error('Google Books indisponible ('+response.status+').');
+ const json=await response.json();
+ return (json.items||[]).map(b=>{
+  const v=b.volumeInfo||{},id=b.id;
+  const isbn=(v.industryIdentifiers||[]).find(x=>x.type==='ISBN_13')?.identifier||'';
+  return {title:v.title||'Titre inconnu',author:(v.authors||[]).join(', '),count:1,known:false,sourceId:'gbooks-'+id,source:'Google Books',url:v.infoLink||('https://books.google.com/books?id='+id),image:v.imageLinks?.thumbnail||'',kind:kind==='artbook'?'artbook':kind==='guide'?'guide':kind==='novel'?'light-novel':'book',kindLabel:kind==='artbook'?'Artbook':kind==='guide'?'Guide / livre':kind==='novel'?'Light novel / roman':'Livre',extra:[v.publishedDate,isbn?'ISBN '+isbn:v.publisher].filter(Boolean).join(' • ')};
+ });
+}
+async function search(){
+ const q=$('globalQuery').value.trim(),kind=$('globalKind').value,lang=$('globalLang').value;
+ if(!q){$('globalStatus').textContent='Saisis un titre, un auteur ou un ISBN.';return;}
+ $('globalResults').replaceChildren();$('globalStatus').textContent='Recherche dans les catalogues…';
+ try{
+  let results=[];
+  if(['all','manga','novel','oneshot','manhwa','manhua'].includes(kind))results=results.concat(await anilist(q,kind==='all'?'':kind,lang));
+  if(['all','artbook','guide','novel'].includes(kind))results=results.concat(await googleBooks(q,kind,lang));
+  const seen=new Set();results=results.filter(x=>{const k=x.sourceId||x.title.toLowerCase();if(seen.has(k))return false;seen.add(k);return true;});
+  if(!results.length){$('globalStatus').textContent='Aucun résultat. Essaie un autre titre ou une autre langue.';return;}
+  results.forEach(x=>$('globalResults').append(card(x)));
+  $('globalStatus').textContent=results.length+' résultat(s). Les catalogues peuvent être incomplets ; vérifie l’éditeur, la langue et l’ISBN.';
+ }catch(e){$('globalStatus').textContent=e.message||'Recherche impossible pour le moment.';}
+}
+$('globalSearch').addEventListener('click',search);
+$('globalQuery').addEventListener('keydown',e=>{if(e.key==='Enter')search();});
+$('globalClear').addEventListener('click',()=>{$('globalQuery').value='';$('globalResults').replaceChildren();$('globalStatus').textContent='Recherche effacée.';});
+
+function editionArea(article,s){
+ if(article.querySelector('.edition-area'))return;
+ const area=document.createElement('div');area.className='edition-area';
+ const details=document.createElement('details');
+ const summary=document.createElement('summary');summary.textContent='🌍 Éditions et langues ('+(s.editions||[]).length+')';details.append(summary);
+ (s.editions||[]).forEach((ed,index)=>{
+  const box=document.createElement('div');box.className='edition-card';
+  const h=document.createElement('h4');h.textContent=(ed.name||s.name)+' — '+(ed.language||'Langue non précisée');box.append(h);
+  const p=document.createElement('p');p.textContent=[ed.publisher,ed.format,ed.count+' tome(s)',ed.isbn?'ISBN '+ed.isbn:''].filter(Boolean).join(' • ');box.append(p);
+  const grid=document.createElement('div');grid.className='edition-grid';
+  for(let n=1;n<=safeCount(ed.count);n++){
+   const label=document.createElement('label');label.className='edition-volume';const cb=document.createElement('input');cb.type='checkbox';cb.checked=(ed.owned||[]).includes(n);cb.setAttribute('aria-label','Édition '+ed.language+', tome '+n);
+   cb.addEventListener('change',()=>{ed.owned=ed.owned||[];ed.owned=cb.checked?[...ed.owned,n]:ed.owned.filter(x=>x!==n);save();});
+   label.append(cb,document.createTextNode(String(n)));grid.append(label);
+  }
+  box.append(grid);
+  if(ed.url){const a=document.createElement('a');a.href=ed.url;a.target='_blank';a.rel='noopener';a.textContent='Fiche de cette édition';a.style.cssText='display:inline-block;margin-top:7px;color:#d9baff;font-size:12px';box.append(a);}
+  const del=document.createElement('button');del.className='edition-delete';del.textContent='Supprimer cette édition';del.addEventListener('click',()=>{if(confirm('Supprimer cette fiche d’édition ?')){s.editions.splice(index,1);save();render();}});box.append(del);
+  details.append(box);
+ });
+ const form=document.createElement('form');form.className='edition-form';
+ form.innerHTML='<input name="editionName" placeholder="Nom de l’édition (ex. Perfect Edition)" maxlength="80" aria-label="Nom de l’édition"><select name="language" aria-label="Langue"><option value="Français">Français</option><option value="Japonais">Japonais</option><option value="Anglais">Anglais</option><option value="Allemand">Allemand</option><option value="Italien">Italien</option><option value="Espagnol">Espagnol</option><option value="Coréen">Coréen</option><option value="Chinois">Chinois</option><option value="Autre">Autre</option></select><input name="publisher" placeholder="Éditeur" maxlength="80" aria-label="Éditeur"><select name="format" aria-label="Format"><option>Manga standard</option><option>Perfect / Deluxe</option><option>Omnibus</option><option>Kanzenban</option><option>Tankōbon</option><option>Light novel</option><option>Artbook</option><option>Guide</option><option>Autre</option></select><input name="count" type="number" min="1" max="500" placeholder="Nombre de tomes" required aria-label="Nombre de tomes"><input name="isbn" placeholder="ISBN (facultatif)" maxlength="20" aria-label="ISBN"><input name="url" type="url" placeholder="Lien éditeur (facultatif)" aria-label="Lien éditeur"><button type="submit">＋ Ajouter cette édition</button>';
+ form.addEventListener('submit',e=>{
+  e.preventDefault();const fd=new FormData(form),count=Number(fd.get('count'));if(!Number.isInteger(count)||count<1||count>500)return;
+  s.editions=s.editions||[];s.editions.push({id:'edition-'+Date.now(),name:String(fd.get('editionName')||'').trim()||s.name,language:fd.get('language'),publisher:String(fd.get('publisher')||'').trim(),format:fd.get('format'),count,owned:[],isbn:String(fd.get('isbn')||'').trim(),url:String(fd.get('url')||'').trim()});
+  save();render();
+ });
+ details.append(form);area.append(details);article.append(area);
+}
+const baseRender=render;
+render=function(){baseRender();document.querySelectorAll('.series[data-series-id]').forEach(article=>{const s=series.find(x=>x.id===article.dataset.seriesId);if(s)editionArea(article,s);});};
+render();
+})();
