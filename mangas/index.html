@@ -90,7 +90,9 @@ function render(){
   const edit=document.createElement('div');edit.style.cssText='display:flex;gap:8px;padding:0 13px 13px';
   const editBtn=document.createElement('button');editBtn.textContent='Modifier';editBtn.addEventListener('click',()=>openEditor(s.id));
   const remove=document.createElement('button');remove.textContent='Supprimer';remove.addEventListener('click',()=>{if(confirm('Supprimer '+s.name+' de ta liste ?')){series=series.filter(x=>x.id!==s.id);save();render();}});
-  edit.append(editBtn,remove);article.append(edit);$('seriesList').append(article);
+  edit.append(editBtn,remove);
+  const verifyBtn=document.createElement('button');verifyBtn.textContent='Vérifier les tomes';verifyBtn.addEventListener('click',()=>window.verifyMangaVolumes&&window.verifyMangaVolumes(s,article));edit.append(verifyBtn);
+  const verification=document.createElement('div');verification.className='verification';verification.style.cssText='display:none;padding:0 13px 13px;color:var(--muted);font-size:12px;line-height:1.55';article.append(edit,verification);$('seriesList').append(article);
  });
  $('status').classList.toggle('hidden',items.length>0);
  if(!items.length)$('status').textContent=series.length?'Aucune série ne correspond à ta recherche.':'Ajoute ta première série pour commencer.';
@@ -111,4 +113,5 @@ if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serv
 save();render();
 </script>
 <script src="./catalogue.js"></script>
+<script src="./verification.js"></script>
 </body></html>
