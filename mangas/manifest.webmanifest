@@ -1,18 +1,23 @@
 {
+  "id": "./",
   "name": "Manga Collection",
-  "short_name": "Mangas",
-  "start_url": "./",
+  "short_name": "Manga Collection",
+  "description": "Bibliothèque personnelle gratuite pour rechercher des mangas et livres, suivre les tomes et progresser dans sa collection.",
+  "lang": "fr-CH",
+  "start_url": "./?source=pwa",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
   "background_color": "#100e16",
   "theme_color": "#17131f",
-  "description": "Ta bibliothèque personnelle de mangas",
+  "categories": ["books", "education", "utilities"],
   "icons": [
     {
       "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
