@@ -25,8 +25,8 @@ footer{max-width:1250px;margin:auto;padding:0 18px 28px;color:var(--muted);font-
 <header><div class="eyebrow">TA BIBLIOTHÈQUE PERSONNELLE</div><h1>📚 Manga Collection</h1><p>Retrouve tes séries, coche les tomes que tu possèdes et repère rapidement ceux qu'il te manque.</p></header>
 <main>
 <section class="stats">
- <div class="stat"><b id="ownedTotal">0</b><span>Tomes possédés</span></div>
- <div class="stat"><b id="allTotal">0</b><span>Tomes dans tes séries</span></div>
+ <div class="stat"><b id="ownedTotal">0</b><span>Livres / tomes possédés</span></div>
+ <div class="stat"><b id="allTotal">0</b><span>Livres / tomes dans ta collection</span></div>
  <div class="stat"><b id="percent">0%</b><span>Collection complétée<div class="progress"><div id="globalProgress"></div></div></span></div>
 </section>
 <div class="toolbar">
@@ -37,14 +37,7 @@ footer{max-width:1250px;margin:auto;padding:0 18px 28px;color:var(--muted);font-
 <div class="actions">
  <button id="addSeries" type="button">＋ Ajouter un manga ou un livre</button><button id="export">Exporter ma collection</button><button id="import">Importer une sauvegarde</button><button id="install" class="hidden">Installer l’application</button><input id="file" type="file" accept="application/json" class="hidden">
 </div>
-<section class="panel explorer">
-<h2>🌍 Catalogue mondial</h2>
-<p>Explore le catalogue international AniList (titres japonais et internationaux). Il est très vaste mais ne recense pas absolument toutes les œuvres ni toutes les éditions papier. Les volumes sont des données indicatives : vérifie l'édition de ton pays.</p>
-<div class="catalog-tools"><input id="catalogSearch" type="search" placeholder="Chercher un manga (titre ou titre japonais…)" aria-label="Chercher dans le catalogue mondial"><button id="catalogSearchBtn">Rechercher</button><button id="catalogPopularBtn">Populaires</button></div>
-<div id="catalogResults" class="catalog-results" aria-live="polite"></div>
-<div id="catalogPages" class="catalog-pages hidden"><button id="catalogPrev">← Précédent</button><span id="catalogPageLabel">Page 1</span><button id="catalogNext">Suivant →</button></div>
-<p id="catalogMessage" role="status" style="margin:9px 0 0"></p>
-</section><div id="seriesList" class="series-list"></div><p id="status" class="empty" role="status">Ta collection est enregistrée automatiquement sur cet appareil.</p>
+<div id="seriesList" class="series-list"></div><p id="status" class="empty" role="status">Ta collection est enregistrée automatiquement sur cet appareil.</p>
 </main>
 <footer>Les nombres de tomes sont modifiables : ils peuvent varier selon l'édition, le pays et les nouvelles sorties. Tes coches sont sauvegardées automatiquement sur cet appareil. Pense à exporter une sauvegarde pour la transférer sur un autre appareil.</footer>
 <dialog id="editor"><form id="seriesForm"><h2 id="dialogTitle">Ajouter une série</h2><label>Nom de l’œuvre<input id="seriesName" required maxlength="80" placeholder="Ex. One Piece, artbook…"></label><label>Nombre de tomes à suivre<input id="volumeCount" required type="number" min="1" max="500" value="1"></label><label>Auteur (facultatif)<input id="author" maxlength="80" placeholder="Nom de l’auteur"></label><div class="dialog-actions"><button type="button" id="cancel">Annuler</button><button type="submit">Enregistrer</button></div></form></dialog>
@@ -94,8 +87,7 @@ function render(){
   const editBtn=document.createElement('button');editBtn.textContent='Modifier';editBtn.addEventListener('click',()=>openEditor(s.id));
   const remove=document.createElement('button');remove.textContent='Supprimer';remove.addEventListener('click',()=>{if(confirm('Supprimer '+s.name+' de ta liste ?')){series=series.filter(x=>x.id!==s.id);save();render();}});
   edit.append(editBtn,remove);
-  const verifyBtn=document.createElement('button');verifyBtn.textContent='Vérifier les tomes';verifyBtn.addEventListener('click',()=>window.verifyMangaVolumes&&window.verifyMangaVolumes(s,article));edit.append(verifyBtn);
-  const verification=document.createElement('div');verification.className='verification';verification.style.cssText='display:none;padding:0 13px 13px;color:var(--muted);font-size:12px;line-height:1.55';article.append(edit,verification);$('seriesList').append(article);
+  article.append(edit);$('seriesList').append(article);
  });
  $('status').classList.toggle('hidden',items.length>0);
  if(!items.length)$('status').textContent=series.length?'Aucune série ne correspond à ta recherche.':'Ajoute ta première série pour commencer.';
@@ -115,8 +107,5 @@ $('install').addEventListener('click',async()=>{if(!deferredInstall)return;defer
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 save();render();
 </script>
-<script src="./catalogue.js"></script>
-<script src="./verification.js"></script>
-<script src="./updates.js"></script>
 <script src="./global-library.js"></script>
 </body></html>
