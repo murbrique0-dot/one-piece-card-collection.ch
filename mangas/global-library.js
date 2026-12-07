@@ -88,7 +88,8 @@ function editionArea(article,s){
  if(article.querySelector('.edition-area'))return;
  const area=document.createElement('div');area.className='edition-area';
  const details=document.createElement('details');
- const hasFrench=(s.editions||[]).some(ed=>ed.language==='Français');\n const visibleEditions=(s.editions||[]).filter(ed=>['Français','Anglais'].includes(ed.language)&&(ed.language!=='Anglais'||!hasFrench));
+ const hasFrench=(s.editions||[]).some(ed=>ed.language==='Français');
+ const visibleEditions=(s.editions||[]).filter(ed=>['Français','Anglais'].includes(ed.language)&&(ed.language!=='Anglais'||!hasFrench));
  const summary=document.createElement('summary');summary.textContent='📚 Éditions française / anglaise ('+visibleEditions.length+')';details.append(summary);
  (s.editions||[]).forEach((ed,index)=>{if(!['Français','Anglais'].includes(ed.language)||(ed.language==='Anglais'&&hasFrench))return;
   const box=document.createElement('div');box.className='edition-card';
