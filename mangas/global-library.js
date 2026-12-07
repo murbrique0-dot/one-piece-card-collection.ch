@@ -48,7 +48,8 @@ async function anilist(q,kind,lang){
  return (json.data.Page.media||[]).map(m=>({title:m.title.english||m.title.romaji||m.title.native,author:m.staff?.edges?.[0]?.node?.name?.full||'',count:m.volumes||1,known:false,sourceId:'anilist-'+m.id,source:'AniList (œuvre, édition à confirmer)',url:m.siteUrl,image:m.coverImage?.large,kind:kind==='novel'?'light-novel':'manga',kindLabel:m.format||kind,extra:[m.countryOfOrigin,m.startDate?.year,'nombre indicatif, pas spécifique à l’édition française'].filter(Boolean).join(' • ')}));
 }
 async function googleBooks(q,kind,lang){
- let query=q;
+ const isIsbn=/^\\d{10,13}$/.test(q);let query=q;
+ if(kind==='artbook')query+=' artbook';
  if(kind==='guide')query+=' manga guide OR anime guide';
  if(kind==='novel')query+=' light novel';
  const params=new URLSearchParams({q:isIsbn?'isbn:'+q:'intitle:'+query,maxResults:'15',printType:'books',langRestrict:lang||'fr'});
