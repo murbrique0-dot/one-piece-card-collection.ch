@@ -3,10 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#17131f">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Manga Collection">
+<meta name="theme-color" content="#17131f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Manga Collection">
 <meta name="description" content="Manga Collection : organise tes séries, coche les tomes que tu possèdes et retrouve ceux qu'il te manque.">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./icon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="./icon.svg">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
 <title>Manga Collection – Ma bibliothèque</title>
 <style>
 :root{color-scheme:dark;--bg:#100e16;--panel:#1c1925;--panel2:#262130;--line:#393244;--text:#f7f3fb;--muted:#aaa1b5;--accent:#c49aff;--green:#77d8ad;--red:#ff9b9b}
@@ -124,6 +127,9 @@ $('import').addEventListener('click',()=>$('file').click());
 $('file').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());if(data.format!=='manga-collection'||!Array.isArray(data.series))throw Error('invalid');series=data.series.filter(s=>typeof s.name==='string'&&Number.isInteger(s.count)&&s.count>0&&Array.isArray(s.owned)).map(s=>({...s,owned:s.owned.filter(n=>Number.isInteger(n)&&n>=1&&n<=s.count)}));save();render();$('status').textContent='Sauvegarde importée avec succès.';$('status').classList.remove('hidden');}catch(err){alert('Fichier de sauvegarde invalide.');}e.target.value='';});
 save();render();enrichVisibleCovers();
 </script>
-<div id="installHelp" class="pwa-modal" role="dialog" aria-modal="true" aria-labelledby="installHelpTitle"><div class="modalbox"><h2 id="installHelpTitle">Installer Manga Collection</h2><p>Sur Android, ouvre ce site dans Google Chrome, puis touche le menu ⋮ et choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».</p><p><a href="intent://murbrique0-dot.github.io/one-piece-card-collection.ch/mangas/#Intent;scheme=https;package=com.android.chrome;end">Ouvrir le site dans Chrome</a></p><div><button id="closeInstallHelp" type="button">Fermer</button></div></div></div>\n<script src="./ton-pwa-config.js"></script>\n<script src="./ton-pwa-install.js"></script>\n<script src="./verification.js"></script>
+<div id="installHelp" class="pwa-modal" role="dialog" aria-modal="true" aria-labelledby="installHelpTitle"><div class="modalbox"><h2 id="installHelpTitle">Installer Manga Collection</h2><p>Sur Android, ouvre ce site dans Google Chrome, puis touche le menu ⋮ et choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».</p><p><a href="intent://murbrique0-dot.github.io/one-piece-card-collection.ch/mangas/#Intent;scheme=https;package=com.android.chrome;end">Ouvrir le site dans Chrome</a></p><div><button id="closeInstallHelp" type="button">Fermer</button></div></div></div>
+<script src="./ton-pwa-config.js"></script>
+<script src="./ton-pwa-install.js"></script>
+<script src="./verification.js"></script>
 <script src="./global-library.js"></script>
 </body></html>
