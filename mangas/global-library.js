@@ -88,8 +88,9 @@ function editionArea(article,s){
  if(article.querySelector('.edition-area'))return;
  const area=document.createElement('div');area.className='edition-area';
  const details=document.createElement('details');
- const summary=document.createElement('summary');summary.textContent='🌍 Éditions et langues ('+(s.editions||[]).length+')';details.append(summary);
- (s.editions||[]).forEach((ed,index)=>{
+ const visibleEditions=(s.editions||[]).filter(ed=>['Français','Anglais'].includes(ed.language));
+ const summary=document.createElement('summary');summary.textContent='📚 Éditions française / anglaise ('+visibleEditions.length+')';details.append(summary);
+ (s.editions||[]).filter(ed=>['Français','Anglais'].includes(ed.language)).forEach((ed,index)=>{
   const box=document.createElement('div');box.className='edition-card';
   const h=document.createElement('h4');h.textContent=(ed.name||s.name)+' — '+(ed.language||'Langue non précisée');box.append(h);
   const p=document.createElement('p');p.textContent=[ed.publisher,ed.format,ed.count+' tome(s)',ed.isbn?'ISBN '+ed.isbn:''].filter(Boolean).join(' • ');box.append(p);
