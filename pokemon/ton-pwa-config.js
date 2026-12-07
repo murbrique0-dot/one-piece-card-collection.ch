@@ -8,6 +8,6 @@ window.TON_PWA_CONFIG = Object.freeze({
   themeColor: "#111827",
   iosTitle: "Installer Pokémon Card Collection",
   iosInstructions: "Dans Safari, touche Partager, puis « Sur l’écran d’accueil » et « Ajouter ».",
-  androidInstructions: "Dans Chrome, garde cette page ouverte au moins 30 secondes et utilise le site. Appuie ensuite de nouveau sur « Installer l’application » : Chrome pourra alors afficher sa fenêtre d’installation. Si elle ne s’affiche toujours pas, vérifie le menu ⋮ de Chrome pour « Installer l’application » ou « Ajouter à l’écran d’accueil ».",
+  androidInstructions: "Si le site est ouvert dans une autre application, touche « Ouvrir le site dans Chrome » ci-dessous. Dans Chrome, touche le menu ⋮ puis « Installer l’application » ou « Ajouter à l’écran d’accueil », et confirme.",
   desktopInstructions: "Utilise le bouton d’installation dans la barre d’adresse si ton navigateur le propose."
 });
