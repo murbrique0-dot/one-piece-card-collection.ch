@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#17131f">
+<meta name="theme-color" content="#17131f">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Manga Collection">
 <meta name="description" content="Manga Collection : organise tes séries, coche les tomes que tu possèdes et retrouve ceux qu'il te manque.">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="./icon.svg">
 <title>Manga Collection – Ma bibliothèque</title>
 <style>
 :root{color-scheme:dark;--bg:#100e16;--panel:#1c1925;--panel2:#262130;--line:#393244;--text:#f7f3fb;--muted:#aaa1b5;--accent:#c49aff;--green:#77d8ad;--red:#ff9b9b}
@@ -19,7 +19,7 @@ main{max-width:1250px;margin:auto;padding:18px}.stats{display:grid;grid-template
 dialog{width:min(480px,calc(100% - 24px));background:#211d2b;color:var(--text);border:1px solid #70558e;border-radius:16px;padding:20px}dialog::backdrop{background:#000b}dialog h2{margin-top:0;color:#e0c8ff}form{display:grid;gap:10px}form label{display:grid;gap:5px;color:var(--muted);font-size:13px}form input{width:100%}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
 footer{max-width:1250px;margin:auto;padding:0 18px 28px;color:var(--muted);font-size:12px;line-height:1.6}
 @media(max-width:620px){main{padding:11px}.stats{gap:7px}.stat{padding:10px}.stat b{font-size:21px}.toolbar{grid-template-columns:1fr 1fr}.toolbar input{grid-column:1/-1}.series-head{gap:9px;padding:10px}.cover{width:46px;height:62px}.series-title h2{font-size:15px}.series-count{font-size:11px}.open-volumes{font-size:10px;padding:7px 6px}.volumes{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:0 10px 11px}}
-.explorer{margin:0 0 14px}.explorer h2{margin:0 0 6px;color:#e0c8ff;font-size:19px}.explorer p{margin:0 0 10px;color:var(--muted);font-size:13px;line-height:1.5}.catalog-tools{display:grid;grid-template-columns:1fr auto auto;gap:8px}.catalog-tools input{min-width:0}.catalog-results{display:grid;gap:8px;margin-top:12px}.catalog-card{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;background:#15121d}.catalog-card img{width:48px;height:68px;object-fit:cover;border-radius:6px;background:#29213a}.catalog-info{flex:1;min-width:0}.catalog-info b{display:block}.catalog-info small{display:block;color:var(--muted);line-height:1.45;margin-top:3px}.catalog-card button{white-space:nowrap;font-size:12px;padding:8px}.catalog-pages{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;color:var(--muted);font-size:12px}.source-note{font-size:11px;color:var(--muted);padding:0 13px 10px}@media(max-width:620px){.catalog-tools{grid-template-columns:1fr 1fr}.catalog-tools input{grid-column:1/-1}.catalog-card{align-items:flex-start}.catalog-card button{padding:7px 8px}}</style>
+.explorer{margin:0 0 14px}.explorer h2{margin:0 0 6px;color:#e0c8ff;font-size:19px}.explorer p{margin:0 0 10px;color:var(--muted);font-size:13px;line-height:1.5}.catalog-tools{display:grid;grid-template-columns:1fr auto auto;gap:8px}.catalog-tools input{min-width:0}.catalog-results{display:grid;gap:8px;margin-top:12px}.catalog-card{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;background:#15121d}.catalog-card img{width:48px;height:68px;object-fit:cover;border-radius:6px;background:#29213a}.catalog-info{flex:1;min-width:0}.catalog-info b{display:block}.catalog-info small{display:block;color:var(--muted);line-height:1.45;margin-top:3px}.catalog-card button{white-space:nowrap;font-size:12px;padding:8px}.catalog-pages{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;color:var(--muted);font-size:12px}.source-note{font-size:11px;color:var(--muted);padding:0 13px 10px}.pwa-modal{position:fixed;inset:0;z-index:1000;display:none;place-items:center;padding:16px;background:#000b}.pwa-modal.open{display:grid}.pwa-modal .modalbox{width:min(480px,100%);max-height:90vh;overflow:auto;background:#211d2b;color:var(--text);border:1px solid #70558e;border-radius:16px;padding:20px}.pwa-modal h2{margin-top:0;color:#e0c8ff}.pwa-modal p{color:var(--muted);line-height:1.55}.pwa-modal a{display:inline-block;padding:12px 16px;border-radius:10px;background:#c49aff;color:#17131f;font-weight:800;text-decoration:none}.pwa-modal button{margin-top:8px}@media(max-width:620px){.catalog-tools{grid-template-columns:1fr 1fr}.catalog-tools input{grid-column:1/-1}.catalog-card{align-items:flex-start}.catalog-card button{padding:7px 8px}}</style>
 </head>
 <body>
 <header><div class="eyebrow">TA BIBLIOTHÈQUE PERSONNELLE</div><h1>📚 Manga Collection</h1><p>Retrouve tes séries, coche les tomes que tu possèdes et repère rapidement ceux qu'il te manque.</p></header>
@@ -122,20 +122,8 @@ $('seriesForm').addEventListener('submit',e=>{e.preventDefault();const name=$('s
 $('export').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({format:'manga-collection',version:1,series},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ma-collection-mangas.json';a.click();URL.revokeObjectURL(url);});
 $('import').addEventListener('click',()=>$('file').click());
 $('file').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());if(data.format!=='manga-collection'||!Array.isArray(data.series))throw Error('invalid');series=data.series.filter(s=>typeof s.name==='string'&&Number.isInteger(s.count)&&s.count>0&&Array.isArray(s.owned)).map(s=>({...s,owned:s.owned.filter(n=>Number.isInteger(n)&&n>=1&&n<=s.count)}));save();render();$('status').textContent='Sauvegarde importée avec succès.';$('status').classList.remove('hidden');}catch(err){alert('Fichier de sauvegarde invalide.');}e.target.value='';});
-function installApp(){
- if(isStandalone()){alert('Manga Collection est déjà installée sur cet appareil.');return;}
- if(deferredInstall){const promptEvent=deferredInstall;deferredInstall=null;promptEvent.prompt();promptEvent.userChoice.then(choice=>{$('status').textContent=choice?.outcome==='accepted'?'Installation confirmée !':'Installation annulée. Tu peux réessayer.';});return;}
- if(isAppleMobile){alert('Installation gratuite sur iPhone/iPad :\n1. Ouvre ce site dans Safari.\n2. Touche Partager.\n3. Choisis « Sur l’écran d’accueil ».\n4. Touche Ajouter.');return;}
- if(/android/i.test(navigator.userAgent)){alert('Installation gratuite sur Android :\n1. Ouvre ce site dans Google Chrome.\n2. Touche ⋮ en haut à droite.\n3. Choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».\n4. Confirme.');return;}
- alert('Ouvre le menu du navigateur et choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».');
-}
-$('install').addEventListener('click',installApp);
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;});
-window.addEventListener('appinstalled',()=>{$('install').textContent='Application installée ✓';$('install').disabled=true;deferredInstall=null;});
-if(isStandalone()){$('install').textContent='Application déjà installée ✓';$('install').disabled=true;}
-if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 save();render();enrichVisibleCovers();
 </script>
-<script src="./verification.js"></script>
+<div id="installHelp" class="pwa-modal" role="dialog" aria-modal="true" aria-labelledby="installHelpTitle"><div class="modalbox"><h2 id="installHelpTitle">Installer Manga Collection</h2><p>Sur Android, ouvre ce site dans Google Chrome, puis touche le menu ⋮ et choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».</p><p><a href="intent://murbrique0-dot.github.io/one-piece-card-collection.ch/mangas/#Intent;scheme=https;package=com.android.chrome;end">Ouvrir le site dans Chrome</a></p><div><button id="closeInstallHelp" type="button">Fermer</button></div></div></div>\n<script src="./ton-pwa-config.js"></script>\n<script src="./ton-pwa-install.js"></script>\n<script src="./verification.js"></script>
 <script src="./global-library.js"></script>
 </body></html>
