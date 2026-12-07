@@ -56,7 +56,9 @@ const starter=[
  {id:'tokyo-revengers',name:'Tokyo Revengers',author:'Ken Wakui',count:31,owned:[]},
  {id:'detective-conan',name:'Détective Conan',author:'Gosho Aoyama',count:107,owned:[],volumeCountKnown:true,edition:'Édition française Kana',sourceUrl:'https://www.kana.fr/produit/detective-conan-t107/'}
 ];
-let series=loadData(),editId=null,deferredInstall=null;\nconst isAppleMobile=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;\nconst isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+let series=loadData(),editId=null,deferredInstall=null;
+const isAppleMobile=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
 const expandedSeries=new Set();
 function loadData(){try{const x=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(x)){const list=x.map(s=>({...s,owned:Array.isArray(s.owned)?s.owned:[]}));const one=list.find(s=>s.id==='one-piece');if(one&&one.count===110&&one.volumeCountKnown!==true){one.count=114;one.volumeCountKnown=true;one.edition='Édition française Glénat';one.sourceUrl='https://www.glenat.com/glenat-manga/series-one-piece/';}let con=list.find(s=>s.id==='detective-conan'||/detective conan|détective conan/i.test(s.name||''));if(!con){con={...starter.find(s=>s.id==='detective-conan'),owned:[]};list.push(con);}else if(con.count===1&&con.volumeCountKnown===false){con.count=107;con.volumeCountKnown=true;con.edition='Édition française Kana';con.sourceUrl='https://www.kana.fr/produit/detective-conan-t107/';}return list;}}catch(e){}return starter.map(s=>({...s,owned:[]}));}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(series));return true;}catch(e){$('status').textContent='Impossible d’enregistrer sur cet appareil. Exporte ta collection et vérifie l’espace disponible.';$('status').classList.remove('hidden');return false;}}
@@ -107,5 +109,6 @@ $('install').addEventListener('click',async()=>{if(!deferredInstall)return;defer
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 save();render();
 </script>
-<script src="./verification.js"></script>\n<script src="./global-library.js"></script>
+<script src="./verification.js"></script>
+<script src="./global-library.js"></script>
 </body></html>
