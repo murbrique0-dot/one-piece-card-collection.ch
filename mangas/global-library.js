@@ -90,7 +90,7 @@ function editionArea(article,s){
  const details=document.createElement('details');
  const visibleEditions=(s.editions||[]).filter(ed=>['Français','Anglais'].includes(ed.language));
  const summary=document.createElement('summary');summary.textContent='📚 Éditions française / anglaise ('+visibleEditions.length+')';details.append(summary);
- (s.editions||[]).filter(ed=>['Français','Anglais'].includes(ed.language)).forEach((ed,index)=>{
+ (s.editions||[]).forEach((ed,index)=>{if(!['Français','Anglais'].includes(ed.language))return;
   const box=document.createElement('div');box.className='edition-card';
   const h=document.createElement('h4');h.textContent=(ed.name||s.name)+' — '+(ed.language||'Langue non précisée');box.append(h);
   const p=document.createElement('p');p.textContent=[ed.publisher,ed.format,ed.count+' tome(s)',ed.isbn?'ISBN '+ed.isbn:''].filter(Boolean).join(' • ');box.append(p);
