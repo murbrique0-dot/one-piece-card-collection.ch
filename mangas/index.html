@@ -37,6 +37,7 @@ footer{max-width:1250px;margin:auto;padding:0 18px 28px;color:var(--muted);font-
 <div class="actions">
  <button id="addSeries" type="button">＋ Ajouter un manga ou un livre</button><button id="export">Exporter ma collection</button><button id="import">Importer une sauvegarde</button><button id="install" type="button">⬇ Installer gratuitement</button><input id="file" type="file" accept="application/json" class="hidden">
 </div>
+<p class="install-note">Installation gratuite, sans Play Store : sur Android, touche « Installer gratuitement ». Sur iPhone, ouvre le site dans Safari → Partager → « Sur l’écran d’accueil ».</p>
 <div id="seriesList" class="series-list"></div><p id="status" class="empty" role="status">Ta collection est enregistrée automatiquement sur cet appareil.</p>
 </main>
 <footer>Les nombres de tomes sont modifiables : ils peuvent varier selon l'édition, le pays et les nouvelles sorties. Tes coches sont sauvegardées automatiquement sur cet appareil. Pense à exporter une sauvegarde pour la transférer sur un autre appareil.</footer>
@@ -108,8 +109,8 @@ $('file').addEventListener('change',async e=>{const file=e.target.files?.[0];if(
 function installApp(){
  if(isStandalone()){alert('Manga Collection est déjà installée sur cet appareil.');return;}
  if(deferredInstall){const promptEvent=deferredInstall;deferredInstall=null;promptEvent.prompt();promptEvent.userChoice.then(choice=>{$('status').textContent=choice?.outcome==='accepted'?'Installation confirmée !':'Installation annulée. Tu peux réessayer.';});return;}
- if(isAppleMobile){alert('Installation gratuite sur iPhone/iPad :\\n1. Ouvre ce site dans Safari.\\n2. Touche Partager.\\n3. Choisis « Sur l’écran d’accueil ».\\n4. Touche Ajouter.');return;}
- if(/android/i.test(navigator.userAgent)){alert('Installation gratuite sur Android :\\n1. Ouvre ce site dans Google Chrome.\\n2. Touche ⋮ en haut à droite.\\n3. Choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».\\n4. Confirme.');return;}
+ if(isAppleMobile){alert('Installation gratuite sur iPhone/iPad :\n1. Ouvre ce site dans Safari.\n2. Touche Partager.\n3. Choisis « Sur l’écran d’accueil ».\n4. Touche Ajouter.');return;}
+ if(/android/i.test(navigator.userAgent)){alert('Installation gratuite sur Android :\n1. Ouvre ce site dans Google Chrome.\n2. Touche ⋮ en haut à droite.\n3. Choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».\n4. Confirme.');return;}
  alert('Ouvre le menu du navigateur et choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».');
 }
 $('install').addEventListener('click',installApp);
