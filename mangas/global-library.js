@@ -24,7 +24,7 @@ function addWork(item,button){
  if(existing){button.textContent='Déjà ajouté';button.disabled=true;return;}
  const count=safeCount(item.count);
  const id='global-'+(item.sourceId||Date.now()+'-'+Math.random().toString(36).slice(2,7));
- series.push({id,sourceId:item.sourceId||'',name:title,author:item.author||'',count,owned:[],volumeCountKnown:!!item.known,kind:item.kind||'book',source:item.source||'',sourceUrl:item.url||'',editions:item.editionLanguage?[{id:'edition-'+Date.now(),name:title,language:item.editionLanguage,publisher:item.publisher||'',format:item.kindLabel||'Livre',count:1,owned:[],isbn:item.isbn||'',url:item.url||''}]:[]});
+ series.push({id,sourceId:item.sourceId||'',name:title,author:item.author||'',count,owned:[],volumeCountKnown:!!item.known,kind:item.kind||'book',source:item.source||'',sourceUrl:item.url||'',cover:item.image||'',startYear:item.startYear||0,editions:item.editionLanguage?[{id:'edition-'+Date.now(),name:title,language:item.editionLanguage,publisher:item.publisher||'',format:item.kindLabel||'Livre',count:1,owned:[],isbn:item.isbn||'',url:item.url||''}]:[]});
  save();render();
  button.textContent='Ajouté ✓';button.disabled=true;
 }
@@ -45,7 +45,7 @@ async function anilist(q,kind,lang){
  const response=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query,variables:{page:1,search:q,format:fmt}})});
  if(!response.ok)throw new Error('AniList indisponible ('+response.status+').');
  const json=await response.json();if(json.errors)throw new Error('Erreur AniList.');
- return (json.data.Page.media||[]).map(m=>({title:m.title.english||m.title.romaji||m.title.native,author:m.staff?.edges?.[0]?.node?.name?.full||'',count:m.volumes||1,known:false,sourceId:'anilist-'+m.id,source:'AniList (œuvre, édition à confirmer)',url:m.siteUrl,image:m.coverImage?.large,kind:kind==='novel'?'light-novel':'manga',kindLabel:m.format||kind,extra:[m.countryOfOrigin,m.startDate?.year,'nombre indicatif, pas spécifique à l’édition française'].filter(Boolean).join(' • ')}));
+ return (json.data.Page.media||[]).map(m=>({title:m.title.english||m.title.romaji||m.title.native,author:m.staff?.edges?.[0]?.node?.name?.full||'',count:m.volumes||1,known:false,sourceId:'anilist-'+m.id,source:'AniList (œuvre, édition à confirmer)',url:m.siteUrl,image:m.coverImage?.large,kind:kind==='novel'?'light-novel':'manga',kindLabel:m.format||kind,startYear:m.startDate?.year||0,image:m.coverImage?.large||'',extra:[m.countryOfOrigin,m.startDate?.year,'nombre indicatif, pas spécifique à l’édition française'].filter(Boolean).join(' • ')}));
 }
 async function googleBooks(q,kind,lang){
  const isIsbn=/^[0-9]{10,13}$/.test(q);let query=q;
@@ -59,7 +59,7 @@ async function googleBooks(q,kind,lang){
  return (json.items||[]).map(b=>{
   const v=b.volumeInfo||{},id=b.id;
   const isbn=(v.industryIdentifiers||[]).find(x=>x.type==='ISBN_13')?.identifier||'';
-  return {title:v.title||'Titre inconnu',author:(v.authors||[]).join(', '),count:1,known:false,sourceId:'gbooks-'+id,source:'Google Books',url:v.infoLink||('https://books.google.com/books?id='+id),image:v.imageLinks?.thumbnail||'',kind:kind==='artbook'?'artbook':kind==='guide'?'guide':kind==='novel'?'light-novel':kind==='manga'?'manga':kind==='manhwa'?'manhwa':kind==='manhua'?'manhua':'book',kindLabel:kind==='artbook'?'Artbook':kind==='guide'?'Guide / livre':kind==='novel'?'Light novel / roman':kind==='manga'?'Manga':kind==='manhwa'?'Manhwa':kind==='manhua'?'Manhua':'Livre',editionLanguage:(v.language||lang)==='fr'?'Français':'Anglais',publisher:v.publisher||'',isbn,extra:[v.publishedDate,isbn?'ISBN '+isbn:v.publisher].filter(Boolean).join(' • ')};
+  return {title:v.title||'Titre inconnu',author:(v.authors||[]).join(', '),count:1,known:false,sourceId:'gbooks-'+id,source:'Google Books',url:v.infoLink||('https://books.google.com/books?id='+id),image:(v.imageLinks?.thumbnail||'').replace('http://','https://'),startYear:Number(String(v.publishedDate||'').slice(0,4))||0,kind:kind==='artbook'?'artbook':kind==='guide'?'guide':kind==='novel'?'light-novel':kind==='manga'?'manga':kind==='manhwa'?'manhwa':kind==='manhua'?'manhua':'book',kindLabel:kind==='artbook'?'Artbook':kind==='guide'?'Guide / livre':kind==='novel'?'Light novel / roman':kind==='manga'?'Manga':kind==='manhwa'?'Manhwa':kind==='manhua'?'Manhua':'Livre',editionLanguage:(v.language||lang)==='fr'?'Français':'Anglais',publisher:v.publisher||'',isbn,extra:[v.publishedDate,isbn?'ISBN '+isbn:v.publisher].filter(Boolean).join(' • ')};
  });
 }
 async function search(){
