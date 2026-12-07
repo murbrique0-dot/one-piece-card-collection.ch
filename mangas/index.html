@@ -88,8 +88,9 @@ function render(){
   const edit=document.createElement('div');edit.style.cssText='display:flex;gap:8px;padding:0 13px 13px';
   const editBtn=document.createElement('button');editBtn.textContent='Modifier';editBtn.addEventListener('click',()=>openEditor(s.id));
   const remove=document.createElement('button');remove.textContent='Supprimer';remove.addEventListener('click',()=>{if(confirm('Supprimer '+s.name+' de ta liste ?')){series=series.filter(x=>x.id!==s.id);save();render();}});
-  edit.append(editBtn,remove);
-  article.append(edit);$('seriesList').append(article);
+  const verifyBtn=document.createElement('button');verifyBtn.textContent='Vérifier la fiche';verifyBtn.addEventListener('click',()=>{const panel=article.querySelector('.verification');if(window.verifyMangaVolumes)window.verifyMangaVolumes(s,article);else panel.textContent='Module de vérification indisponible.';});
+  edit.append(editBtn,remove,verifyBtn);
+  article.append(edit);const verification=document.createElement('div');verification.className='verification';article.append(verification);$('seriesList').append(article);
  });
  $('status').classList.toggle('hidden',items.length>0);
  if(!items.length)$('status').textContent=series.length?'Aucune série ne correspond à ta recherche.':'Ajoute ta première série pour commencer.';
@@ -104,8 +105,17 @@ $('seriesForm').addEventListener('submit',e=>{e.preventDefault();const name=$('s
 $('export').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({format:'manga-collection',version:1,series},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ma-collection-mangas.json';a.click();URL.revokeObjectURL(url);});
 $('import').addEventListener('click',()=>$('file').click());
 $('file').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text());if(data.format!=='manga-collection'||!Array.isArray(data.series))throw Error('invalid');series=data.series.filter(s=>typeof s.name==='string'&&Number.isInteger(s.count)&&s.count>0&&Array.isArray(s.owned)).map(s=>({...s,owned:s.owned.filter(n=>Number.isInteger(n)&&n>=1&&n<=s.count)}));save();render();$('status').textContent='Sauvegarde importée avec succès.';$('status').classList.remove('hidden');}catch(err){alert('Fichier de sauvegarde invalide.');}e.target.value='';});
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('install').classList.remove('hidden');});
-$('install').addEventListener('click',async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$('install').classList.add('hidden');});
+function installApp(){
+ if(isStandalone()){alert('Manga Collection est déjà installée sur cet appareil.');return;}
+ if(deferredInstall){const promptEvent=deferredInstall;deferredInstall=null;promptEvent.prompt();promptEvent.userChoice.then(choice=>{$('status').textContent=choice?.outcome==='accepted'?'Installation confirmée !':'Installation annulée. Tu peux réessayer.';});return;}
+ if(isAppleMobile){alert('Installation gratuite sur iPhone/iPad :\\n1. Ouvre ce site dans Safari.\\n2. Touche Partager.\\n3. Choisis « Sur l’écran d’accueil ».\\n4. Touche Ajouter.');return;}
+ if(/android/i.test(navigator.userAgent)){alert('Installation gratuite sur Android :\\n1. Ouvre ce site dans Google Chrome.\\n2. Touche ⋮ en haut à droite.\\n3. Choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».\\n4. Confirme.');return;}
+ alert('Ouvre le menu du navigateur et choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».');
+}
+$('install').addEventListener('click',installApp);
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;});
+window.addEventListener('appinstalled',()=>{$('install').textContent='Application installée ✓';$('install').disabled=true;deferredInstall=null;});
+if(isStandalone()){$('install').textContent='Application déjà installée ✓';$('install').disabled=true;}
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 save();render();
 </script>
