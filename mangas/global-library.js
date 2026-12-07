@@ -9,7 +9,7 @@ if(!root)return;
 const panel=document.createElement('section');
 panel.className='panel';
 panel.style.cssText='margin:0 0 14px;line-height:1.5';
-panel.innerHTML='<h2 style="margin:0 0 6px;color:#e0c8ff;font-size:19px">🌐 Bibliothèque internationale et éditions</h2><p style="margin:0 0 10px;color:#aaa1b5;font-size:13px">Recherche de livres et mangas. Priorité aux éditions françaises ; si aucune édition française n’est trouvée, recherche en anglais. Les autres langues ne sont pas proposées.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input id="globalQuery" placeholder="Titre, auteur ou ISBN…" aria-label="Recherche internationale" style="grid-column:1/-1;background:#15121d;color:#fff;border:1px solid #393244;border-radius:9px;padding:11px"><select id="globalKind" style="background:#15121d;color:#fff;border:1px solid #393244;border-radius:9px;padding:10px"><option value="all">Toutes les catégories</option><option value="manga">Manga</option><option value="novel">Light novel / roman</option><option value="oneshot">One-shot</option><option value="manhwa">Manhwa</option><option value="manhua">Manhua</option><option value="artbook">Artbook</option><option value="guide">Guide / livre dérivé</option></select><select id="globalLang" style="background:#15121d;color:#fff;border:1px solid #393244;border-radius:9px;padding:10px"><option value="fr" selected>Français (prioritaire)</option><option value="en">Anglais (si pas de français)</option></select></div><div style="display:flex;gap:8px;margin-top:8px"><button id="globalSearch" type="button">Rechercher</button><button id="globalClear" type="button">Effacer</button></div><div id="globalResults" style="display:grid;gap:8px;margin-top:12px" aria-live="polite"></div><p id="globalStatus" role="status" style="color:#aaa1b5;font-size:12px;margin:8px 0 0">Sources : AniList et Google Books. Les résultats dépendent de leurs catalogues. Pour les mangas, AniList décrit surtout l’œuvre originale ; Google Books aide à repérer une édition française puis anglaise. Vérifie toujours l’éditeur et l’ISBN.</p>';
+panel.innerHTML='<h2 style="margin:0 0 6px;color:#e0c8ff;font-size:19px">🌐 Bibliothèque internationale et éditions</h2><p style="margin:0 0 10px;color:#aaa1b5;font-size:13px">Recherche de livres et mangas. Priorité aux éditions françaises ; si aucune édition française n’est trouvée, recherche en anglais. Les autres langues ne sont pas proposées.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input id="globalQuery" placeholder="Titre, auteur ou ISBN…" aria-label="Recherche internationale" style="grid-column:1/-1;background:#15121d;color:#fff;border:1px solid #393244;border-radius:9px;padding:11px"><select id="globalKind" style="background:#15121d;color:#fff;border:1px solid #393244;border-radius:9px;padding:10px"><option value="all">Toutes les catégories</option><option value="manga">Manga</option><option value="novel">Light novel / roman</option><option value="oneshot">One-shot</option><option value="manhwa">Manhwa</option><option value="manhua">Manhua</option><option value="artbook">Artbook</option><option value="guide">Guide / livre dérivé</option></select></div><div style="display:flex;gap:8px;margin-top:8px"><button id="globalSearch" type="button">Rechercher</button><button id="globalClear" type="button">Effacer</button></div><div id="globalResults" style="display:grid;gap:8px;margin-top:12px" aria-live="polite"></div><p id="globalStatus" role="status" style="color:#aaa1b5;font-size:12px;margin:8px 0 0">Sources : AniList et Google Books. Les résultats dépendent de leurs catalogues. Pour les mangas, AniList décrit surtout l’œuvre originale ; Google Books aide à repérer une édition française puis anglaise. Vérifie toujours l’éditeur et l’ISBN.</p>';
 const list=document.getElementById('seriesList');
 root.insertBefore(panel,list||null);
 const css=document.createElement('style');
@@ -49,10 +49,9 @@ async function anilist(q,kind,lang){
 }
 async function googleBooks(q,kind,lang){
  let query=q;
- if(kind==='artbook')query+=' artbook';
  if(kind==='guide')query+=' manga guide OR anime guide';
  if(kind==='novel')query+=' light novel';
- const params=new URLSearchParams({q:'intitle:'+query,maxResults:'15',printType:'books',langRestrict:lang||'fr'});
+ const params=new URLSearchParams({q:isIsbn?'isbn:'+q:'intitle:'+query,maxResults:'15',printType:'books',langRestrict:lang||'fr'});
  const response=await fetch('https://www.googleapis.com/books/v1/volumes?'+params.toString());
  if(!response.ok)throw new Error('Google Books indisponible ('+response.status+').');
  const json=await response.json();
@@ -63,7 +62,7 @@ async function googleBooks(q,kind,lang){
  });
 }
 async function search(){
- const q=$('globalQuery').value.trim(),kind=$('globalKind').value,lang=$('globalLang').value;
+ const q=$('globalQuery').value.trim(),kind=$('globalKind').value,lang='fr';
  if(!q){$('globalStatus').textContent='Saisis un titre, un auteur ou un ISBN.';return;}
  $('globalResults').replaceChildren();$('globalStatus').textContent='Recherche dans les catalogues…';
  try{
