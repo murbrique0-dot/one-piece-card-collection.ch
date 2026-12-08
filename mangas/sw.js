@@ -1,4 +1,4 @@
-const CACHE='manga-collection-v38';
+const CACHE='manga-collection-v39';
 const SHELL=[
  './','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png',
  './global-library.js','./verification.js','./ton-pwa-config.js','./ton-pwa-install.js'
