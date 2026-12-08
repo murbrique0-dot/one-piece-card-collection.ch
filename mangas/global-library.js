@@ -30,7 +30,8 @@ function safeCount(n){return Number.isInteger(n)&&n>0?Math.min(n,500):1;}
 function addWork(item,button){
  const title=(item.title||'').trim();
  if(!title)return;
- const existing=series.find(s=>(item.sourceId&&s.sourceId===item.sourceId)||s.name.toLocaleLowerCase('fr')===title.toLocaleLowerCase('fr'));
+ const normTitle=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr').replace(/[^a-z0-9]+/g,' ').trim();
+ const existing=series.find(s=>(item.sourceId&&s.sourceId===item.sourceId)||normTitle(s.name)===normTitle(title));
  if(existing){button.textContent='Déjà ajouté';button.disabled=true;return;}
  const count=safeCount(item.count);
  const id='global-'+(item.sourceId||Date.now()+'-'+Math.random().toString(36).slice(2,7));
@@ -103,7 +104,7 @@ function localCatalogResults(q){
   if(!curated){$('globalStatus').textContent=e.message||'Recherche impossible pour le moment.';return;}
  }
  if(curated&&!results.some(x=>x.sourceId===curated.sourceId))results.unshift(curated);
- const seen=new Set();results=results.filter(x=>{const k=x.sourceId||x.title.toLowerCase();if(seen.has(k))return false;seen.add(k);return true;});
+ const seen=new Set();results=results.filter(x=>{const k=(x.title||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr').replace(/[^a-z0-9]+/g,' ').trim();if(seen.has(k))return false;seen.add(k);return true;});
  if(!results.length){$('globalStatus').textContent='Aucun résultat. Essaie un autre titre ou une autre langue.';return;}
  results.forEach(x=>$('globalResults').append(card(x)));
  $('globalStatus').textContent=results.length+' résultat(s). Les fiches françaises confirmées sont signalées par leur source ; les autres résultats restent à vérifier.';
