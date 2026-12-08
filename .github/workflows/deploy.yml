@@ -52,6 +52,8 @@ jobs:
             echo "Checking $file"
             node --check "$file"
           done
+      - name: Verify both collection sites and image sources
+        run: node .github/scripts/verify-sites.mjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
