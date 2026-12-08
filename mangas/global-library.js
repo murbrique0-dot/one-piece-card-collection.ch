@@ -100,20 +100,25 @@ async function search(){
  $('globalStatus').textContent=results.length+' résultat(s). Les fiches françaises confirmées sont signalées par leur source ; les autres résultats restent à vérifier.';
 }
 async function loadAniListTotal(){
+ const mainCount=document.getElementById('databaseTotal');
+ const catalogueCount=$('aniListTotal');
+ const query='query{Page(page:1,perPage:1){pageInfo{total} media(type:MANGA,isAdult:false){id}}}';
  try{
-  const query='query{Page(page:1,perPage:1){pageInfo{total} media(type:MANGA,isAdult:false){id}}}';
   const response=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query})});
-  if(!response.ok)throw new Error('AniList indisponible');
+  if(!response.ok)throw new Error('AniList indisponible ('+response.status+').');
   const data=await response.json();
-  const total=data.data?.Page?.pageInfo?.total;
-  if(Number.isFinite(total)){
-   const databaseTotal=document.getElementById('databaseTotal');if(databaseTotal)databaseTotal.textContent=total.toLocaleString('fr-FR');
-   const line=document.createElement('p');line.style.cssText='margin:0 0 10px;color:#aaa1b5;font-size:12px';
-   line.textContent='Mangas répertoriés dans AniList : '+total.toLocaleString('fr-FR')+' (œuvres indexées, pas un recensement de tous les mangas existants).';
-   panel.insertBefore(line,panel.querySelector('#globalQuery'));
-   if($('aniListTotal'))$('aniListTotal').textContent=total.toLocaleString('fr-FR');
-  }
- }catch(e){const target=document.getElementById('databaseTotal');if(target)target.textContent='Indisponible';}
+  if(data.errors)throw new Error('Réponse AniList invalide.');
+  const total=Number(data.data?.Page?.pageInfo?.total);
+  if(!Number.isSafeInteger(total)||total<1)throw new Error('Nombre total non fourni.');
+  const formatted=total.toLocaleString('fr-FR');
+  if(mainCount)mainCount.textContent=formatted;
+  if(catalogueCount)catalogueCount.textContent=formatted;
+ }catch(e){
+  if(mainCount)mainCount.textContent='—';
+  if(catalogueCount)catalogueCount.textContent='Indisponible';
+  const status=$('globalStatus');
+  if(status)status.textContent='Le nombre total du catalogue AniList est temporairement indisponible. Réessaie plus tard.';
+ }
 }
 loadAniListTotal();
 
