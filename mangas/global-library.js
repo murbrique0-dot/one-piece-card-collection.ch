@@ -26,15 +26,28 @@ function addWork(x,btn){
  if(old){old.remove();btn.textContent=existing&&existing.owned?.length?'Dans Mes mangas':'＋ Choisir les tomes';return;}
  document.querySelectorAll('.volume-picker').forEach(el=>el.remove());
  const picker=document.createElement('div');picker.className='volume-picker';picker.style.cssText='width:100%;padding:12px;border:1px solid #59436d;border-radius:10px;background:#211d2b;margin-top:8px';
- const label=document.createElement('label');label.textContent='Nombre de tomes à suivre';label.style.cssText='display:grid;gap:6px;color:#aaa1b5;font-size:12px';
- const count=document.createElement('input');count.type='number';count.min='1';count.max='500';count.value=existing?.count||((Number(x.count)>1)?Math.min(500,Number(x.count)):1);count.style.cssText='padding:9px;border-radius:8px;background:#15121d;color:white;border:1px solid #393244';label.append(count);picker.append(label);
- const hint=document.createElement('p');hint.textContent='Appuie directement sur les numéros des tomes que tu possèdes.';hint.style.cssText='font-size:12px;color:#aaa1b5;margin:10px 0';picker.append(hint);
- const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:7px';const selected=new Set(existing?.owned||[]);
- function draw(){const total=Math.max(1,Math.min(500,Number(count.value)||1));count.value=total;grid.replaceChildren();for(const n of [...selected])if(n>total)selected.delete(n);for(let n=1;n<=total;n++){const item=document.createElement('label');item.style.cssText='display:flex;align-items:center;justify-content:center;gap:4px;padding:8px 3px;border:1px solid #393244;border-radius:8px;background:'+(selected.has(n)?'#17271f':'#15121d')+';color:'+(selected.has(n)?'#d8ffeb':'#aaa1b5')+';font-size:12px';const cb=document.createElement('input');cb.type='checkbox';cb.checked=selected.has(n);cb.style.accentColor='#77d8ad';cb.addEventListener('change',()=>{if(cb.checked)selected.add(n);else selected.delete(n);item.style.background=cb.checked?'#17271f':'#15121d';item.style.color=cb.checked?'#d8ffeb':'#aaa1b5';});item.append(cb,document.createTextNode(String(n)));grid.append(item);}}
- count.addEventListener('change',draw);draw();picker.append(grid);
+ const total=Math.max(1,Math.min(500,Number(existing?.count||x.count)||1));
+ const hint=document.createElement('p');hint.textContent='Sélectionne les tomes que tu possèdes, comme dans Mes mangas.';hint.style.cssText='font-size:12px;color:#aaa1b5;margin:0 0 10px';picker.append(hint);
+ const volumes=document.createElement('div');volumes.className='volumes';volumes.style.display='grid';
+ const selected=new Set(existing?.owned||[]);
+ for(let n=1;n<=total;n++){
+  const label=document.createElement('label');label.className='vol'+(selected.has(n)?' owned':'');label.title='Tome '+n+' de '+title;
+  const cb=document.createElement('input');cb.type='checkbox';cb.checked=selected.has(n);cb.setAttribute('aria-label','Tome '+n+' de '+title);
+  cb.addEventListener('change',()=>{if(cb.checked)selected.add(n);else selected.delete(n);label.classList.toggle('owned',cb.checked);});
+  const txt=document.createElement('span');txt.textContent='Tome '+n;label.append(cb,txt);volumes.append(label);
+ }
+ picker.append(volumes);
  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:12px';
- const saveBtn=document.createElement('button');saveBtn.type='button';saveBtn.textContent='Enregistrer mes tomes';saveBtn.addEventListener('click',()=>{const total=Math.max(1,Math.min(500,Number(count.value)||1)),owned=[...selected].filter(n=>n<=total).sort((a,b)=>a-b);if(!owned.length){hint.textContent='Coche au moins un tome que tu possèdes.';return;}let target=existing;if(!target){target={id:'manga-'+Date.now(),name:title,author:x.author||'',count:total,owned:[],addedAt:Date.now(),volumeCountKnown:Number(x.count)>1};series.push(target);}target.count=total;target.owned=owned;target.author=target.author||x.author||'';target.startYear=target.startYear||x.startYear||0;target.addedAt=target.addedAt||Date.now();save();render();if(!target.coverLocked)fetchCover(target);});
- const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Annuler';cancel.addEventListener('click',()=>picker.remove());actions.append(saveBtn,cancel);picker.append(actions);card.append(picker);btn.textContent='Fermer la sélection';
+ const saveBtn=document.createElement('button');saveBtn.type='button';saveBtn.textContent='Enregistrer mes tomes';saveBtn.addEventListener('click',()=>{
+  const owned=[...selected].sort((a,b)=>a-b);
+  if(!owned.length){hint.textContent='Coche au moins un tome que tu possèdes.';return;}
+  let target=existing;
+  if(!target){target={id:'manga-'+Date.now(),name:title,author:x.author||'',count:total,owned:[],addedAt:Date.now(),volumeCountKnown:Number(x.count)>1};series.push(target);}
+  target.count=total;target.owned=owned;target.author=target.author||x.author||'';target.startYear=target.startYear||x.startYear||0;target.addedAt=target.addedAt||Date.now();
+  save();render();if(!target.coverLocked)fetchCover(target);
+ });
+ const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Annuler';cancel.addEventListener('click',()=>picker.remove());
+ actions.append(saveBtn,cancel);picker.append(actions);card.append(picker);btn.textContent='Fermer la sélection';
 }
 function card(x){const w=document.createElement('div');w.className='database-result';w.style.flexWrap='wrap';const m=document.createElement('div');m.className='meta';const b=document.createElement('b');b.textContent=x.title;const s=document.createElement('small');s.textContent=[x.author,x.startYear,x.extra,x.source].filter(Boolean).join(' • ');m.append(b,s);w.append(m);const btn=document.createElement('button');const exists=series.find(y=>normalizeTitle(y.name)===normalizeTitle(x.title));const hasOwned=exists&&(exists.owned?.length>0||(exists.editions||[]).some(ed=>(ed.owned||[]).length>0));btn.textContent=hasOwned?'Dans Mes mangas':'＋ Choisir les tomes';btn.addEventListener('click',()=>addWork(x,btn));w.append(btn);return w;}
 function local(q){const n=normalizeTitle(q);return localMangaCatalog.filter(x=>[x.title,...(x.aliases||[])].some(a=>normalizeTitle(a).includes(n))).slice(0,20).map(x=>({title:x.title,count:1,source:'Base intégrée',sourceId:'local-'+normalizeTitle(x.title).replace(/ /g,'-'),extra:'Édition française et nombre de tomes à confirmer'}));}
