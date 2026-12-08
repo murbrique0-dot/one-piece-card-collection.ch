@@ -76,19 +76,28 @@ async function search(){
  const q=$('globalQuery').value.trim(),kind=$('globalKind').value,lang='fr';
  if(!q){$('globalStatus').textContent='Saisis un titre, un auteur ou un ISBN.';return;}
  $('globalResults').replaceChildren();$('globalStatus').textContent='Recherche dans les catalogues…';
+ const normalized=q.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ const verified=[
+  {match:['my hero academia','boku no hero academia','my hero'],title:'My Hero Academia',author:'Kohei Horikoshi',count:42,known:true,sourceId:'verified-my-hero-academia-fr',source:'Éditeur français Ki-oon — série française complète, 42 tomes',url:'https://www.ki-oon.com/mangas/tomes-1942-my-hero-academia.html',kind:'manga',kindLabel:'Manga • édition française',editionLanguage:'Français',publisher:'Ki-oon',extra:'42 tomes en français • série terminée • ISBN du tome 42 : 979-10-327-1965-7'},
+  {match:['medaka box','medaka-box','medaka'],title:'Medaka Box',author:'Nisio Isin / Akira Akatsuki',count:22,known:true,sourceId:'verified-medaka-box-fr',source:'Références bibliographiques VF — Tonkam',url:'https://mangainsight.fr/observatoire/series/medaka-box/',kind:'manga',kindLabel:'Manga • édition française',editionLanguage:'Français',publisher:'Delcourt / Tonkam',extra:'22 tomes en français • série terminée'}
+ ];
+ const curated=verified.find(x=>x.match.some(alias=>normalized===alias||normalized.includes(alias)||alias.includes(normalized)));
+ let results=[];
  try{
-  let results=[];
   if(['all','manga','novel','oneshot','manhwa','manhua'].includes(kind))results=results.concat(await anilist(q,kind==='all'?'':kind,lang));
   if(['all','manga','novel','oneshot','manhwa','manhua','artbook','guide'].includes(kind)){
-   let books=await googleBooks(q,kind,lang||'fr');
-   if(!books.length&&(lang||'fr')==='fr')books=await googleBooks(q,kind,'en');
+   let books=await googleBooks(q,kind,lang);
+   if(!books.length)books=await googleBooks(q,kind,'en');
    results=results.concat(books);
   }
-  const seen=new Set();results=results.filter(x=>{const k=x.sourceId||x.title.toLowerCase();if(seen.has(k))return false;seen.add(k);return true;});
-  if(!results.length){$('globalStatus').textContent='Aucun résultat. Essaie un autre titre ou une autre langue.';return;}
-  results.forEach(x=>$('globalResults').append(card(x)));
-  $('globalStatus').textContent=results.length+' résultat(s). Les catalogues peuvent être incomplets ; vérifie l’éditeur, la langue et l’ISBN.';
- }catch(e){$('globalStatus').textContent=e.message||'Recherche impossible pour le moment.';}
+ }catch(e){
+  if(!curated){$('globalStatus').textContent=e.message||'Recherche impossible pour le moment.';return;}
+ }
+ if(curated&&!results.some(x=>x.sourceId===curated.sourceId))results.unshift(curated);
+ const seen=new Set();results=results.filter(x=>{const k=x.sourceId||x.title.toLowerCase();if(seen.has(k))return false;seen.add(k);return true;});
+ if(!results.length){$('globalStatus').textContent='Aucun résultat. Essaie un autre titre ou une autre langue.';return;}
+ results.forEach(x=>$('globalResults').append(card(x)));
+ $('globalStatus').textContent=results.length+' résultat(s). Les fiches françaises confirmées sont signalées par leur source ; les autres résultats restent à vérifier.';
 }
 async function loadAniListTotal(){
  try{
