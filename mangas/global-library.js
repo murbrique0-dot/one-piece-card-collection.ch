@@ -132,6 +132,23 @@ async function loadAniListTotal(){
 }
 loadAniListTotal();
 
+const localBrowse=document.createElement('section');
+localBrowse.style.cssText='margin-top:14px;padding-top:12px;border-top:1px solid #393244';
+localBrowse.innerHTML='<h3 style="margin:0 0 5px;color:#e0c8ff;font-size:16px">📚 Nouveaux mangas dans la base intégrée</h3><p style="margin:0 0 9px;color:#aaa1b5;font-size:12px">125 séries ajoutées à notre liste de titres. Elles sont proposées ici sans être ajoutées à ta collection personnelle. Appuie sur Ajouter uniquement pour celles que tu possèdes ou souhaites suivre.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="localBrowseLoad" type="button">Afficher les mangas ajoutés</button><button id="localBrowseMore" type="button" disabled>Afficher la suite</button></div><div id="localBrowseResults" style="display:grid;gap:8px;margin-top:10px"></div><p id="localBrowseStatus" role="status" style="color:#aaa1b5;font-size:12px;margin:8px 0 0"></p>';
+panel.append(localBrowse);
+let localBrowseOffset=0;
+function showLocalBrowse(reset){
+ const target=$('localBrowseResults'),status=$('localBrowseStatus'),more=$('localBrowseMore');
+ if(reset){localBrowseOffset=0;target.replaceChildren();}
+ const batch=localMangaCatalog.slice(localBrowseOffset,localBrowseOffset+30);
+ batch.forEach(x=>target.append(card({title:x.title,author:'',count:1,known:false,sourceId:'local-manga-'+x.title.toLowerCase().replace(/[^a-z0-9]+/g,'-'),source:'Base intégrée',kind:'manga',kindLabel:'Manga',extra:'Édition et nombre de tomes à confirmer'})));
+ localBrowseOffset+=batch.length;
+ status.textContent=target.childElementCount+' / '+localMangaCatalog.length+' séries affichées.';
+ more.disabled=localBrowseOffset>=localMangaCatalog.length;
+}
+$('localBrowseLoad').addEventListener('click',()=>showLocalBrowse(true));
+$('localBrowseMore').addEventListener('click',()=>showLocalBrowse(false));
+
 const discover=document.createElement('section');
 discover.style.cssText='margin-top:14px;padding-top:12px;border-top:1px solid #393244';
 discover.innerHTML='<h3 style="margin:0 0 5px;color:#e0c8ff;font-size:16px">Découvrir un maximum de mangas</h3><p style="margin:0 0 9px;color:#aaa1b5;font-size:12px">Parcours les séries internationales les plus populaires répertoriées dans AniList. Charge les pages suivantes et ajoute uniquement les séries que tu veux suivre à ta collection.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="discoverLoad" type="button">Charger des mangas</button><button id="discoverMore" type="button" disabled>Charger 30 de plus</button></div><div id="discoverResults" style="display:grid;gap:8px;margin-top:10px"></div><p id="discoverStatus" role="status" style="color:#aaa1b5;font-size:12px;margin:8px 0 0"></p>';
