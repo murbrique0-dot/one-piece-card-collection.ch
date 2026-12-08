@@ -6,10 +6,15 @@
 const $=id=>document.getElementById(id);
 const root=document.querySelector('main');
 if(!root)return;
+const tabs=document.createElement('nav');
+tabs.style.cssText='display:flex;gap:8px;margin:0 0 12px';
+tabs.innerHTML='<button id="tabCatalogue" type="button" aria-pressed="true" style="flex:1">🌐 Catalogue mondial</button><button id="tabMine" type="button" aria-pressed="false" style="flex:1">📚 Mes mangas</button>';
+root.insertBefore(tabs,root.querySelector('.toolbar'));
+window.mangaViewMode='catalogue';
 const panel=document.createElement('section');
 panel.className='panel';
 panel.style.cssText='margin:0 0 14px;line-height:1.5';
-panel.innerHTML='<h2 style="margin:0 0 6px;color:#e0c8ff;font-size:19px">🌐 Bibliothèque internationale et éditions</h2><p style="margin:0 0 10px;color:#aaa1b5;font-size:13px">Recherche de livres et mangas. Priorité aux éditions françaises ; si aucune édition française n’est trouvée, recherche en anglais. Les autres langues ne sont pas proposées.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input id="globalQuery" placeholder="Titre, auteur ou ISBN…" aria-label="Recherche internationale" style="grid-column:1/-1;background:#15121d;color:#fff;border:1px solid #393244;border-radius:9px;padding:11px"><select id="globalKind" style="background:#15121d;color:#fff;border:1px solid #393244;border-radius:9px;padding:10px"><option value="all">Toutes les catégories</option><option value="manga">Manga</option><option value="novel">Light novel / roman</option><option value="oneshot">One-shot</option><option value="manhwa">Manhwa</option><option value="manhua">Manhua</option><option value="artbook">Artbook</option><option value="guide">Guide / livre dérivé</option></select></div><div style="display:flex;gap:8px;margin-top:8px"><button id="globalSearch" type="button">Rechercher</button><button id="globalClear" type="button">Effacer</button></div><div id="globalResults" style="display:grid;gap:8px;margin-top:12px" aria-live="polite"></div><p id="globalStatus" role="status" style="color:#aaa1b5;font-size:12px;margin:8px 0 0">Sources : AniList et Google Books. Les résultats dépendent de leurs catalogues. Pour les mangas, AniList décrit surtout l’œuvre originale ; Google Books aide à repérer une édition française puis anglaise. Vérifie toujours l’éditeur et l’ISBN.</p>';
+panel.innerHTML='<h2 style="margin:0 0 6px;color:#e0c8ff;font-size:19px">🌐 Catalogue mondial de mangas et livres</h2><p style="margin:0 0 10px;color:#aaa1b5;font-size:13px">Recherche internationale dans AniList et Google Books. Le nombre exact de séries de mangas publiées dans le monde n’est pas recensé par une source unique. Notre catalogue personnel contient actuellement <strong id="localSeriesCount">0</strong> séries ajoutées. Priorité au français ; l’anglais est recherché si aucune édition française n’est trouvée.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input id="globalQuery" placeholder="Titre, auteur ou ISBN…" aria-label="Recherche internationale" style="grid-column:1/-1;background:#15121d;color:#fff;border:1px solid #393244;border-radius:9px;padding:11px"><select id="globalKind" style="background:#15121d;color:#fff;border:1px solid #393244;border-radius:9px;padding:10px"><option value="all">Toutes les catégories</option><option value="manga">Manga</option><option value="novel">Light novel / roman</option><option value="oneshot">One-shot</option><option value="manhwa">Manhwa</option><option value="manhua">Manhua</option><option value="artbook">Artbook</option><option value="guide">Guide / livre dérivé</option></select></div><div style="display:flex;gap:8px;margin-top:8px"><button id="globalSearch" type="button">Rechercher</button><button id="globalClear" type="button">Effacer</button></div><div id="globalResults" style="display:grid;gap:8px;margin-top:12px" aria-live="polite"></div><p id="globalStatus" role="status" style="color:#aaa1b5;font-size:12px;margin:8px 0 0">Sources : AniList et Google Books. Les résultats dépendent de leurs catalogues. Pour les mangas, AniList décrit surtout l’œuvre originale ; Google Books aide à repérer une édition française puis anglaise. Vérifie toujours l’éditeur et l’ISBN.</p>';
 const list=document.getElementById('seriesList');
 root.insertBefore(panel,list||null);
 const css=document.createElement('style');
@@ -83,6 +88,21 @@ async function search(){
 $('globalSearch').addEventListener('click',search);
 $('globalQuery').addEventListener('keydown',e=>{if(e.key==='Enter')search();});
 $('globalClear').addEventListener('click',()=>{$('globalQuery').value='';$('globalResults').replaceChildren();$('globalStatus').textContent='Recherche effacée.';});
+function setView(mode){
+ window.mangaViewMode=mode;
+ const catalogue=mode==='catalogue';
+ $('tabCatalogue').setAttribute('aria-pressed',String(catalogue));
+ $('tabMine').setAttribute('aria-pressed',String(!catalogue));
+ $('tabCatalogue').style.background=catalogue?'#59436d':'#15121d';
+ $('tabMine').style.background=!catalogue?'#59436d':'#15121d';
+ panel.classList.toggle('hidden',!catalogue);
+ root.querySelectorAll('.toolbar,.actions,.install-note,#seriesList,#status').forEach(el=>el.classList.toggle('hidden',catalogue));
+ if(!catalogue){$('search').value='';$('filter').value='all';render();}
+ $('localSeriesCount').textContent=String(series.length);
+}
+$('tabCatalogue').addEventListener('click',()=>setView('catalogue'));
+$('tabMine').addEventListener('click',()=>setView('mine'));
+setView('catalogue');
 
 function editionArea(article,s){
  if(article.querySelector('.edition-area'))return;
