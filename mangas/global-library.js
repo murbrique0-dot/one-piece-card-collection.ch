@@ -1,226 +1,29 @@
-// Catalogue multi-sources et suivi des éditions par langue.
-// AniList : mangas, one-shots, manhwa/manhua et light novels.
-// Google Books : livres, artbooks et guides. Aucune base publique ne couvre toutes les éditions mondiales.
 (function(){
 'use strict';
-const $=id=>document.getElementById(id);
-const root=document.querySelector('main');
+const $=id=>document.getElementById(id),root=document.querySelector('main');
 if(!root)return;
-const tabs=document.createElement('nav');
-tabs.style.cssText='display:flex;gap:8px;margin:0 0 12px';
-tabs.innerHTML='<button id="tabCatalogue" type="button" aria-pressed="true" style="flex:1">🌐 Catalogue mondial</button><button id="tabMine" type="button" aria-pressed="false" style="flex:1">📚 Mes mangas</button>';
-root.insertBefore(tabs,root.querySelector('.toolbar'));
-window.mangaViewMode='catalogue';
-const panel=document.createElement('section');
-panel.className='panel';
-panel.style.cssText='margin:0 0 14px;line-height:1.5';
-panel.innerHTML='<h2 style="margin:0 0 6px;color:#e0c8ff;font-size:19px">🌐 Catalogue mondial de mangas et livres</h2><p style="margin:0 0 10px;color:#aaa1b5;font-size:13px">Titres présents dans notre base intégrée : <strong id="localSeriesCount">0</strong>. Séries de manga indexées dans AniList : <strong id="aniListTotal">chargement…</strong>. Le total mondial exact n’est pas recensé par une source unique. Priorité au français ; l’anglais est recherché si aucune édition française n’est trouvée.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input id="globalQuery" placeholder="Titre, auteur ou ISBN…" aria-label="Recherche internationale" style="grid-column:1/-1;background:#15121d;color:#fff;border:1px solid #393244;border-radius:9px;padding:11px"><select id="globalKind" style="background:#15121d;color:#fff;border:1px solid #393244;border-radius:9px;padding:10px"><option value="all">Toutes les catégories</option><option value="manga">Manga</option><option value="novel">Light novel / roman</option><option value="oneshot">One-shot</option><option value="manhwa">Manhwa</option><option value="manhua">Manhua</option><option value="artbook">Artbook</option><option value="guide">Guide / livre dérivé</option></select></div><div style="display:flex;gap:8px;margin-top:8px"><button id="globalSearch" type="button">Rechercher</button><button id="globalClear" type="button">Effacer</button></div><div id="globalResults" style="display:grid;gap:8px;margin-top:12px" aria-live="polite"></div><p id="globalStatus" role="status" style="color:#aaa1b5;font-size:12px;margin:8px 0 0">Base intégrée + AniList et Google Books. Les résultats dépendent de leurs catalogues. Pour les mangas, AniList décrit surtout l’œuvre originale ; Google Books aide à repérer une édition française puis anglaise. Vérifie toujours l’éditeur et l’ISBN.</p>';
-
-const librarySources=document.createElement('section');
-librarySources.style.cssText='margin-top:14px;padding-top:12px;border-top:1px solid #393244';
-librarySources.innerHTML='<h3 style="margin:0 0 5px;color:#e0c8ff;font-size:16px">📖 Catalogues de bibliothèques</h3><p style="margin:0 0 9px;color:#aaa1b5;font-size:12px">Sources locales pour repérer des séries et éditions qui manquent. Ouvre un catalogue, vérifie les notices, puis recherche le titre ici pour l’ajouter. Les catalogues ne sont pas tous connectés par une API publique exploitable directement.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px"><a href="https://www.carouge.ch/vie-pratique/culture-fetes-et-loisirs/culture/bibliotheques" target="_blank" rel="noopener" style="padding:10px;border:1px solid #59436d;border-radius:9px;color:#e0c8ff;text-decoration:none;background:#15121d">Bibliothèques de Carouge ↗<small style="display:block;color:#aaa1b5;margin-top:3px">Portail officiel et accès au catalogue</small></a><a href="https://catalogue-bm.geneve.ch/" target="_blank" rel="noopener" style="padding:10px;border:1px solid #59436d;border-radius:9px;color:#e0c8ff;text-decoration:none;background:#15121d">Bibliothèques municipales de Genève ↗<small style="display:block;color:#aaa1b5;margin-top:3px">Catalogue des documents du réseau</small></a><a href="https://swisscovery.slsp.ch/" target="_blank" rel="noopener" style="padding:10px;border:1px solid #59436d;border-radius:9px;color:#e0c8ff;text-decoration:none;background:#15121d">Swisscovery ↗<small style="display:block;color:#aaa1b5;margin-top:3px">Réseau de bibliothèques suisses</small></a><a href="https://bib.rero.ch/" target="_blank" rel="noopener" style="padding:10px;border:1px solid #59436d;border-radius:9px;color:#e0c8ff;text-decoration:none;background:#15121d">RERO+ ↗<small style="display:block;color:#aaa1b5;margin-top:3px">Catalogue collectif RERO+</small></a><a href="https://ge.ch/edufloraopac/jsp/portal/index.jsp?action=search_expert_dip_opac&portalMenu=menu_search_expert_dip_opac" target="_blank" rel="noopener" style="padding:10px;border:1px solid #59436d;border-radius:9px;color:#e0c8ff;text-decoration:none;background:#15121d">BiblioDIP Genève ↗<small style="display:block;color:#aaa1b5;margin-top:3px">Réseau des bibliothèques scolaires</small></a></div>';
-// Les liens de catalogues de bibliothèques ne sont plus affichés dans l’application.
-const list=document.getElementById('seriesList');
-root.insertBefore(panel,list||null);
-const css=document.createElement('style');
-css.textContent='.edition-area{padding:0 13px 13px}.edition-area details{border-top:1px solid #393244;padding-top:9px}.edition-area summary{cursor:pointer;color:#d9baff;font-weight:700}.edition-card{margin-top:9px;padding:10px;background:#15121d;border:1px solid #393244;border-radius:10px}.edition-card h4{margin:0 0 4px;font-size:14px}.edition-card p{margin:0 0 8px;color:#aaa1b5;font-size:12px}.edition-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(43px,1fr));gap:5px}.edition-volume{display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 2px;border:1px solid #393244;border-radius:7px;font-size:11px;color:#aaa1b5}.edition-volume input{accent-color:#77d8ad}.edition-form{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}.edition-form input,.edition-form select{min-width:0;width:100%;background:#100e16;color:#fff;border:1px solid #393244;border-radius:8px;padding:9px}.edition-form button{grid-column:1/-1}.global-result{display:flex;gap:9px;align-items:center;padding:9px;background:#15121d;border:1px solid #393244;border-radius:10px}.global-result img{width:45px;height:64px;object-fit:cover;border-radius:5px}.global-result .meta{flex:1;min-width:0}.global-result b{display:block}.global-result small{display:block;color:#aaa1b5;font-size:11px;line-height:1.4}.global-result button{font-size:12px;padding:8px}.edition-delete{margin-top:8px;font-size:11px;padding:6px 8px}';
-document.head.append(css);
-
-function safeCount(n){return Number.isInteger(n)&&n>0?Math.min(n,500):1;}
-function addWork(item,button){
- const title=(item.title||'').trim();
- if(!title)return;
- const normTitle=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr').replace(/[^a-z0-9]+/g,' ').trim();
- const existing=series.find(s=>(item.sourceId&&s.sourceId===item.sourceId)||normTitle(s.name)===normTitle(title));
- if(existing){button.textContent='Déjà ajouté';button.disabled=true;return;}
- const count=safeCount(item.count);
- const id='global-'+(item.sourceId||Date.now()+'-'+Math.random().toString(36).slice(2,7));
- series.push({id,sourceId:item.sourceId||'',name:title,author:item.author||'',count,owned:[],volumeCountKnown:!!item.known,kind:item.kind||'book',source:item.source||'',sourceUrl:item.url||'',cover:item.image||'',startYear:item.startYear||0,editions:item.editionLanguage?[{id:'edition-'+Date.now(),name:title,language:item.editionLanguage,publisher:item.publisher||'',format:item.kindLabel||'Livre',count:1,owned:[],isbn:item.isbn||'',url:item.url||''}]:[]});
- save();render();
- button.textContent='Ajouté ✓';button.disabled=true;
-}
-function card(item){
- const wrap=document.createElement('div');wrap.className='global-result';
- if(item.image){const img=document.createElement('img');img.src=item.image;img.alt='';img.loading='lazy';wrap.append(img);}
- const meta=document.createElement('div');meta.className='meta';
- const title=document.createElement('b');title.textContent=item.title||'Titre inconnu';
- const small=document.createElement('small');small.textContent=[item.author,item.kindLabel,item.extra,item.source].filter(Boolean).join(' • ');
- meta.append(title,small);wrap.append(meta);
- const btn=document.createElement('button');btn.textContent='＋ Ajouter';btn.addEventListener('click',()=>addWork(item,btn));wrap.append(btn);
- return wrap;
-}
-async function anilist(q,kind,lang){
- const formats={manga:'MANGA',novel:'NOVEL',oneshot:'ONE_SHOT',manhwa:'MANHWA',manhua:'MANHUA'};
- const fmt=formats[kind]||null;
- const query='query($page:Int,$search:String,$format:MediaFormat){Page(page:$page,perPage:15){media(type:MANGA,search:$search,format:$format,isAdult:false,sort:SEARCH_MATCH){id title{romaji english native} format countryOfOrigin volumes startDate{year} siteUrl coverImage{large} staff(perPage:2){edges{node{name{full}}}}}}}';
- const response=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query,variables:{page:1,search:q,format:fmt}})});
- if(!response.ok)throw new Error('AniList indisponible ('+response.status+').');
- const json=await response.json();if(json.errors)throw new Error('Erreur AniList.');
- return (json.data.Page.media||[]).map(m=>({title:m.title.english||m.title.romaji||m.title.native,author:m.staff?.edges?.[0]?.node?.name?.full||'',count:m.volumes||1,known:false,sourceId:'anilist-'+m.id,source:'AniList (œuvre, édition à confirmer)',url:m.siteUrl,image:m.coverImage?.large,kind:kind==='novel'?'light-novel':'manga',kindLabel:m.format||kind,startYear:m.startDate?.year||0,image:m.coverImage?.large||'',extra:[m.countryOfOrigin,m.startDate?.year,'nombre indicatif, pas spécifique à l’édition française'].filter(Boolean).join(' • ')}));
-}
-async function googleBooks(q,kind,lang){
- const isIsbn=/^[0-9]{10,13}$/.test(q);let query=q;
- if(kind==='artbook')query+=' artbook';
- if(kind==='guide')query+=' manga guide OR anime guide';
- if(kind==='novel')query+=' light novel';
- const params=new URLSearchParams({q:isIsbn?'isbn:'+q:'intitle:'+query,maxResults:'15',printType:'books',langRestrict:lang||'fr'});
- const response=await fetch('https://www.googleapis.com/books/v1/volumes?'+params.toString());
- if(!response.ok)throw new Error('Google Books indisponible ('+response.status+').');
- const json=await response.json();
- return (json.items||[]).map(b=>{
-  const v=b.volumeInfo||{},id=b.id;
-  const isbn=(v.industryIdentifiers||[]).find(x=>x.type==='ISBN_13')?.identifier||'';
-  return {title:v.title||'Titre inconnu',author:(v.authors||[]).join(', '),count:1,known:false,sourceId:'gbooks-'+id,source:'Google Books',url:v.infoLink||('https://books.google.com/books?id='+id),image:(v.imageLinks?.thumbnail||'').replace('http://','https://'),startYear:Number(String(v.publishedDate||'').slice(0,4))||0,kind:kind==='artbook'?'artbook':kind==='guide'?'guide':kind==='novel'?'light-novel':kind==='manga'?'manga':kind==='manhwa'?'manhwa':kind==='manhua'?'manhua':'book',kindLabel:kind==='artbook'?'Artbook':kind==='guide'?'Guide / livre':kind==='novel'?'Light novel / roman':kind==='manga'?'Manga':kind==='manhwa'?'Manhwa':kind==='manhua'?'Manhua':'Livre',editionLanguage:(v.language||lang)==='fr'?'Français':'Anglais',publisher:v.publisher||'',isbn,extra:[v.publishedDate,isbn?'ISBN '+isbn:v.publisher].filter(Boolean).join(' • ')};
- });
-}
-// Base locale de découverte : titres de séries connus, sans inventer leurs éditions ni leur nombre de tomes.
-const localMangaCatalog=[{"title":"Fullmetal Alchemist","aliases":[]},{"title":"Hunter x Hunter","aliases":[]},{"title":"Bleach","aliases":[]},{"title":"Death Note","aliases":[]},{"title":"Tokyo Ghoul","aliases":[]},{"title":"Black Clover","aliases":[]},{"title":"Fairy Tail","aliases":[]},{"title":"Blue Exorcist","aliases":[]},{"title":"Haikyu!!","aliases":[]},{"title":"Kuroko's Basket","aliases":[]},{"title":"Slam Dunk","aliases":[]},{"title":"Vagabond","aliases":[]},{"title":"Berserk","aliases":[]},{"title":"Vinland Saga","aliases":[]},{"title":"Kingdom","aliases":[]},{"title":"Golden Kamuy","aliases":[]},{"title":"The Promised Neverland","aliases":[]},{"title":"Dr. STONE","aliases":[]},{"title":"Fire Force","aliases":[]},{"title":"Soul Eater","aliases":[]},{"title":"D.Gray-man","aliases":[]},{"title":"Katekyo Hitman Reborn!","aliases":[]},{"title":"Gintama","aliases":[]},{"title":"Assassination Classroom","aliases":[]},{"title":"Food Wars!","aliases":[]},{"title":"The Seven Deadly Sins","aliases":[]},{"title":"Four Knights of the Apocalypse","aliases":[]},{"title":"Blue Lock","aliases":[]},{"title":"Ao Ashi","aliases":[]},{"title":"Dandadan","aliases":[]},{"title":"Sakamoto Days","aliases":[]},{"title":"Kaiju No. 8","aliases":[]},{"title":"Spy x Family","aliases":[]},{"title":"Frieren","aliases":[]},{"title":"Oshi no Ko","aliases":[]},{"title":"Kaguya-sama: Love Is War","aliases":[]},{"title":"Komi Can't Communicate","aliases":[]},{"title":"The Dangers in My Heart","aliases":[]},{"title":"My Dress-Up Darling","aliases":[]},{"title":"Bocchi the Rock!","aliases":[]},{"title":"Yotsuba&!","aliases":[]},{"title":"March Comes in Like a Lion","aliases":[]},{"title":"Your Lie in April","aliases":[]},{"title":"A Silent Voice","aliases":[]},{"title":"Orange","aliases":[]},{"title":"Nana","aliases":[]},{"title":"Paradise Kiss","aliases":[]},{"title":"Fruits Basket","aliases":[]},{"title":"Ouran High School Host Club","aliases":[]},{"title":"Skip Beat!","aliases":[]},{"title":"Cardcaptor Sakura","aliases":[]},{"title":"Sailor Moon","aliases":[]},{"title":"Magic Knight Rayearth","aliases":[]},{"title":"xxxHolic","aliases":[]},{"title":"Chobits","aliases":[]},{"title":"Tokyo Mew Mew","aliases":[]},{"title":"Inuyasha","aliases":[]},{"title":"Ranma ½","aliases":[]},{"title":"Urusei Yatsura","aliases":[]},{"title":"Maison Ikkoku","aliases":[]},{"title":"JoJo's Bizarre Adventure","aliases":[]},{"title":"Fist of the North Star","aliases":[]},{"title":"City Hunter","aliases":[]},{"title":"Saint Seiya","aliases":[]},{"title":"Captain Tsubasa","aliases":[]},{"title":"Hajime no Ippo","aliases":[]},{"title":"Initial D","aliases":[]},{"title":"MF Ghost","aliases":[]},{"title":"Beck","aliases":[]},{"title":"Nodame Cantabile","aliases":[]},{"title":"Black Butler","aliases":[]},{"title":"Pandora Hearts","aliases":[]},{"title":"The Case Study of Vanitas","aliases":[]},{"title":"Moriarty the Patriot","aliases":[]},{"title":"The Ancient Magus' Bride","aliases":[]},{"title":"To Your Eternity","aliases":[]},{"title":"The Apothecary Diaries","aliases":[]},{"title":"Ascendance of a Bookworm","aliases":[]},{"title":"That Time I Got Reincarnated as a Slime","aliases":[]},{"title":"Overlord","aliases":[]},{"title":"Re:Zero","aliases":[]},{"title":"Mushoku Tensei","aliases":[]},{"title":"Sword Art Online","aliases":[]},{"title":"No Game No Life","aliases":[]},{"title":"The Rising of the Shield Hero","aliases":[]},{"title":"Made in Abyss","aliases":[]},{"title":"Land of the Lustrous","aliases":[]},{"title":"Dorohedoro","aliases":[]},{"title":"Ajin: Demi-Human","aliases":[]},{"title":"Blame!","aliases":[]},{"title":"Knights of Sidonia","aliases":[]},{"title":"Parasyte","aliases":[]},{"title":"Monster","aliases":[]},{"title":"20th Century Boys","aliases":[]},{"title":"Pluto","aliases":[]},{"title":"Billy Bat","aliases":[]},{"title":"The Fable","aliases":[]},{"title":"Usogui","aliases":[]},{"title":"Liar Game","aliases":[]},{"title":"Akira","aliases":[]},{"title":"Ghost in the Shell","aliases":[]},{"title":"Nausicaä of the Valley of the Wind","aliases":[]},{"title":"The Girl from the Other Side","aliases":[]},{"title":"Witch Hat Atelier","aliases":[]},{"title":"Delicious in Dungeon","aliases":[]},{"title":"Dungeon Meshi","aliases":[]},{"title":"The Elusive Samurai","aliases":[]},{"title":"Undead Unluck","aliases":[]},{"title":"Mashle","aliases":[]},{"title":"World Trigger","aliases":[]},{"title":"Drifters","aliases":[]},{"title":"Hellsing","aliases":[]},{"title":"Claymore","aliases":[]},{"title":"Gantz","aliases":[]},{"title":"Deadman Wonderland","aliases":[]},{"title":"Prison School","aliases":[]},{"title":"Grand Blue Dreaming","aliases":[]},{"title":"The Way of the Househusband","aliases":[]},{"title":"Hinamatsuri","aliases":[]},{"title":"Barakamon","aliases":[]},{"title":"Silver Spoon","aliases":[]},{"title":"Astra Lost in Space","aliases":[]},{"title":"Planetes","aliases":[]},{"title":"Space Brothers","aliases":[]},{"title":"20th Century Boys","aliases":[]}];
-
-function normalizeTitle(value){
- return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr').replace(/[^a-z0-9]+/g,' ').trim();
-}
-function localCatalogResults(q){
- const needle=normalizeTitle(q);
- if(needle.length<2)return [];
- return localMangaCatalog.filter(x=>[x.title,...x.aliases].some(v=>normalizeTitle(v).includes(needle))).slice(0,30).map(x=>({title:x.title,author:'',count:1,known:false,sourceId:'local-manga-'+x.title.toLowerCase().replace(/[^a-z0-9]+/g,'-'),source:'Base de données intégrée • édition et tomes à confirmer',kind:'manga',kindLabel:'Manga',extra:'Titre répertorié — nombre de tomes et édition française à vérifier'}));
-}
-
-function showLocalMatches(){
- const q=$('globalQuery').value.trim();
- const results=localCatalogResults(q);
- $('globalResults').replaceChildren();
- results.forEach(x=>$('globalResults').append(card(x)));
- if(q.length<2){$('globalStatus').textContent='Tape au moins 2 lettres pour chercher directement dans la base intégrée.';return;}
- $('globalStatus').textContent=results.length
-  ? results.length+' titre(s) trouvé(s) directement dans la base intégrée. Appuie sur Rechercher pour compléter avec les catalogues externes.'
-  : 'Aucun titre correspondant dans la base intégrée. Appuie sur Rechercher pour chercher aussi dans AniList et Google Books.';
-}
-
-async function search(){
- const q=$('globalQuery').value.trim(),kind=$('globalKind').value,lang='fr';
- if(!q){$('globalStatus').textContent='Saisis un titre, un auteur ou un ISBN.';return;}
- const normalized=normalizeTitle(q);
- const verified=[
-  {match:['my hero academia','boku no hero academia','my hero'],title:'My Hero Academia',author:'Kohei Horikoshi',count:42,known:true,sourceId:'verified-my-hero-academia-fr',source:'Éditeur français Ki-oon — série française complète, 42 tomes',url:'https://www.ki-oon.com/mangas/tomes-1942-my-hero-academia.html',kind:'manga',kindLabel:'Manga • édition française',editionLanguage:'Français',publisher:'Ki-oon',extra:'42 tomes en français • série terminée • ISBN du tome 42 : 979-10-327-1965-7'},
-  {match:['medaka box','medaka-box','medaka'],title:'Medaka Box',author:'Nisio Isin / Akira Akatsuki',count:22,known:true,sourceId:'verified-medaka-box-fr',source:'Références bibliographiques VF — Tonkam',url:'https://mangainsight.fr/observatoire/series/medaka-box/',kind:'manga',kindLabel:'Manga • édition française',editionLanguage:'Français',publisher:'Delcourt / Tonkam',extra:'22 tomes en français • série terminée'}
- ];
- const curated=verified.find(x=>x.match.some(alias=>normalized===normalizeTitle(alias)||normalized.includes(normalizeTitle(alias))||normalizeTitle(alias).includes(normalized)));
- let results=localCatalogResults(q);
- if(curated&&!results.some(x=>normalizeTitle(x.title)===normalizeTitle(curated.title)))results.unshift(curated);
- const seen=new Set();
- const appendUnique=items=>items.filter(x=>{const k=normalizeTitle(x.title);if(!k||seen.has(k))return false;seen.add(k);return true;});
- results=appendUnique(results);
- $('globalResults').replaceChildren();
- results.forEach(x=>$('globalResults').append(card(x)));
- $('globalStatus').textContent='Recherche dans la base intégrée…';
- try{
-  let remote=[];
-  if(['all','manga','novel','oneshot','manhwa','manhua'].includes(kind))remote=remote.concat(await anilist(q,kind==='all'?'':kind,lang));
-  if(['all','manga','novel','oneshot','manhwa','manhua','artbook','guide'].includes(kind)){
-   let books=await googleBooks(q,kind,lang);
-   if(!books.length)books=await googleBooks(q,kind,'en');
-   remote=remote.concat(books);
-  }
-  const added=appendUnique(remote);
-  added.forEach(x=>$('globalResults').append(card(x)));
-  results=results.concat(added);
-  $('globalStatus').textContent=results.length+' résultat(s) au total. La recherche commence par la base intégrée, puis complète avec AniList et Google Books.';
- }catch(e){
-  $('globalStatus').textContent=results.length
-   ? results.length+' résultat(s) trouvés dans la base intégrée. Les catalogues externes sont temporairement indisponibles.'
-   : (e.message||'Recherche impossible pour le moment.')+' Aucun titre trouvé dans la base intégrée.';
- }
-}
-async function loadAniListTotal(){
- const mainCount=document.getElementById('databaseTotal');
- const catalogueCount=$('aniListTotal');
- const query='query{Page(page:1,perPage:1){pageInfo{total} media(type:MANGA,isAdult:false){id}}}';
- try{
-  const response=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query})});
-  if(!response.ok)throw new Error('AniList indisponible ('+response.status+').');
-  const data=await response.json();
-  if(data.errors)throw new Error('Réponse AniList invalide.');
-  const total=Number(data.data?.Page?.pageInfo?.total);
-  if(!Number.isSafeInteger(total)||total<1)throw new Error('Nombre total non fourni.');
-  const formatted=total.toLocaleString('fr-FR');
-  if(mainCount)mainCount.textContent=formatted;
-  if(catalogueCount)catalogueCount.textContent=formatted;
- }catch(e){
-  if(mainCount)mainCount.textContent='—';
-  if(catalogueCount)catalogueCount.textContent='Indisponible';
-  const status=$('globalStatus');
-  if(status)status.textContent='Le nombre total du catalogue AniList est temporairement indisponible. Réessaie plus tard.';
- }
-}
-loadAniListTotal();
-
-const localBrowse=document.createElement('section');
-localBrowse.style.cssText='margin-top:14px;padding-top:12px;border-top:1px solid #393244';
-localBrowse.innerHTML='<h3 style="margin:0 0 5px;color:#e0c8ff;font-size:16px">📚 Nouveaux mangas dans la base intégrée</h3><p style="margin:0 0 9px;color:#aaa1b5;font-size:12px">125 séries ajoutées à notre liste de titres. Elles sont proposées ici sans être ajoutées à ta collection personnelle. Appuie sur Ajouter uniquement pour celles que tu possèdes ou souhaites suivre.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="localBrowseLoad" type="button">Afficher les mangas ajoutés</button><button id="localBrowseMore" type="button" disabled>Afficher la suite</button></div><div id="localBrowseResults" style="display:grid;gap:8px;margin-top:10px"></div><p id="localBrowseStatus" role="status" style="color:#aaa1b5;font-size:12px;margin:8px 0 0"></p>';
-panel.append(localBrowse);
-let localBrowseOffset=0;
-function showLocalBrowse(reset){
- const target=$('localBrowseResults'),status=$('localBrowseStatus'),more=$('localBrowseMore');
- if(reset){localBrowseOffset=0;target.replaceChildren();}
- const batch=localMangaCatalog.slice(localBrowseOffset,localBrowseOffset+30);
- batch.forEach(x=>target.append(card({title:x.title,author:'',count:1,known:false,sourceId:'local-manga-'+x.title.toLowerCase().replace(/[^a-z0-9]+/g,'-'),source:'Base intégrée',kind:'manga',kindLabel:'Manga',extra:'Édition et nombre de tomes à confirmer'})));
- localBrowseOffset+=batch.length;
- status.textContent=target.childElementCount+' / '+localMangaCatalog.length+' séries affichées.';
- more.disabled=localBrowseOffset>=localMangaCatalog.length;
-}
-$('localBrowseLoad').addEventListener('click',()=>showLocalBrowse(true));
-$('localBrowseMore').addEventListener('click',()=>showLocalBrowse(false));
-
-const discover=document.createElement('section');
-discover.style.cssText='margin-top:14px;padding-top:12px;border-top:1px solid #393244';
-discover.innerHTML='<h3 style="margin:0 0 5px;color:#e0c8ff;font-size:16px">Découvrir un maximum de mangas</h3><p style="margin:0 0 9px;color:#aaa1b5;font-size:12px">Parcours les séries internationales les plus populaires répertoriées dans AniList. Charge les pages suivantes et ajoute uniquement les séries que tu veux suivre à ta collection.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="discoverLoad" type="button">Charger des mangas</button><button id="discoverMore" type="button" disabled>Charger 30 de plus</button></div><div id="discoverResults" style="display:grid;gap:8px;margin-top:10px"></div><p id="discoverStatus" role="status" style="color:#aaa1b5;font-size:12px;margin:8px 0 0"></p>';
-panel.append(discover);
-let discoverPage=1,discoverTotal=0,discoverBusy=false;
-async function loadDiscover(reset){
- if(discoverBusy)return;
- discoverBusy=true;
- const status=$('discoverStatus'),load=$('discoverLoad'),more=$('discoverMore');
- if(reset){discoverPage=1;$('discoverResults').replaceChildren();}
- status.textContent='Chargement des mangas…';load.disabled=true;more.disabled=true;
- try{
-  const query='query($page:Int){Page(page:$page,perPage:30){pageInfo{total currentPage hasNextPage} media(type:MANGA,isAdult:false,sort:POPULARITY_DESC){id title{romaji english native} format countryOfOrigin volumes startDate{year} siteUrl coverImage{large} staff(perPage:2){edges{node{name{full}}}}}}}';
-  const response=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query,variables:{page:discoverPage}})});
-  if(!response.ok)throw new Error('AniList indisponible ('+response.status+').');
-  const data=await response.json();if(data.errors)throw new Error('Erreur dans le catalogue AniList.');
-  const page=data.data.Page;discoverTotal=page.pageInfo.total;
-  page.media.forEach(m=>{
-   const item={title:m.title.english||m.title.romaji||m.title.native,author:m.staff?.edges?.[0]?.node?.name?.full||'',count:m.volumes||1,known:false,sourceId:'anilist-'+m.id,source:'AniList',url:m.siteUrl,image:m.coverImage?.large||'',kind:'manga',kindLabel:m.format||'Manga',startYear:m.startDate?.year||0,extra:[m.countryOfOrigin,m.startDate?.year,'tomes selon AniList, édition à confirmer'].filter(Boolean).join(' • ')};
-   $('discoverResults').append(card(item));
-  });
-  status.textContent='Page '+discoverPage+' • '+$('discoverResults').childElementCount+' mangas affichés • '+discoverTotal.toLocaleString('fr-FR')+' œuvres indexées dans AniList.';
-  discoverPage++;
-  more.disabled=!page.pageInfo.hasNextPage;
- }catch(e){status.textContent=e.message||'Impossible de charger le catalogue.';}
- finally{discoverBusy=false;load.disabled=false;}
-}
-$('discoverLoad').addEventListener('click',()=>loadDiscover(true));
-$('discoverMore').addEventListener('click',()=>loadDiscover(false));
-$('globalQuery').addEventListener('input',showLocalMatches);
-$('globalSearch').addEventListener('click',search);
-$('globalQuery').addEventListener('keydown',e=>{if(e.key==='Enter')search();});
-$('globalClear').addEventListener('click',()=>{$('globalQuery').value='';$('globalResults').replaceChildren();$('globalStatus').textContent='Recherche effacée.';});
-function setView(mode){
- window.mangaViewMode=mode;
- const catalogue=mode==='catalogue';
- $('tabCatalogue').setAttribute('aria-pressed',String(catalogue));
- $('tabMine').setAttribute('aria-pressed',String(!catalogue));
- $('tabCatalogue').style.background=catalogue?'#59436d':'#15121d';
- $('tabMine').style.background=!catalogue?'#59436d':'#15121d';
- panel.classList.toggle('hidden',!catalogue);
- root.querySelectorAll('.toolbar,.actions,.install-note,#seriesList,#status').forEach(el=>el.classList.toggle('hidden',catalogue));
- if(!catalogue){$('search').value='';$('filter').value='all';render();}
- $('localSeriesCount').textContent=String(series.length);
- stats();
-}
-$('tabCatalogue').addEventListener('click',()=>setView('catalogue'));
-$('tabMine').addEventListener('click',()=>setView('mine'));
-setView('mine');
-
+const localMangaCatalog=[{"title":"Fullmetal Alchemist","aliases":[]},{"title":"Hunter x Hunter","aliases":[]},{"title":"Bleach","aliases":[]},{"title":"Death Note","aliases":[]},{"title":"Tokyo Ghoul","aliases":[]},{"title":"Black Clover","aliases":[]},{"title":"Fairy Tail","aliases":[]},{"title":"Blue Exorcist","aliases":[]},{"title":"Haikyu!!","aliases":[]},{"title":"Kuroko's Basket","aliases":[]},{"title":"Slam Dunk","aliases":[]},{"title":"Vagabond","aliases":[]},{"title":"Berserk","aliases":[]},{"title":"Vinland Saga","aliases":[]},{"title":"Kingdom","aliases":[]},{"title":"Golden Kamuy","aliases":[]},{"title":"The Promised Neverland","aliases":[]},{"title":"Dr. STONE","aliases":[]},{"title":"Fire Force","aliases":[]},{"title":"Soul Eater","aliases":[]},{"title":"D.Gray-man","aliases":[]},{"title":"Katekyo Hitman Reborn!","aliases":[]},{"title":"Gintama","aliases":[]},{"title":"Assassination Classroom","aliases":[]},{"title":"Food Wars!","aliases":[]},{"title":"The Seven Deadly Sins","aliases":[]},{"title":"Four Knights of the Apocalypse","aliases":[]},{"title":"Blue Lock","aliases":[]},{"title":"Ao Ashi","aliases":[]},{"title":"Dandadan","aliases":[]},{"title":"Sakamoto Days","aliases":[]},{"title":"Kaiju No. 8","aliases":[]},{"title":"Spy x Family","aliases":[]},{"title":"Frieren","aliases":[]},{"title":"Oshi no Ko","aliases":[]},{"title":"Kaguya-sama: Love Is War","aliases":[]},{"title":"Komi Can't Communicate","aliases":[]},{"title":"The Dangers in My Heart","aliases":[]},{"title":"My Dress-Up Darling","aliases":[]},{"title":"Bocchi the Rock!","aliases":[]},{"title":"Yotsuba&!","aliases":[]},{"title":"March Comes in Like a Lion","aliases":[]},{"title":"Your Lie in April","aliases":[]},{"title":"A Silent Voice","aliases":[]},{"title":"Orange","aliases":[]},{"title":"Nana","aliases":[]},{"title":"Paradise Kiss","aliases":[]},{"title":"Fruits Basket","aliases":[]},{"title":"Ouran High School Host Club","aliases":[]},{"title":"Skip Beat!","aliases":[]},{"title":"Cardcaptor Sakura","aliases":[]},{"title":"Sailor Moon","aliases":[]},{"title":"Magic Knight Rayearth","aliases":[]},{"title":"xxxHolic","aliases":[]},{"title":"Chobits","aliases":[]},{"title":"Tokyo Mew Mew","aliases":[]},{"title":"Inuyasha","aliases":[]},{"title":"Ranma ½","aliases":[]},{"title":"Urusei Yatsura","aliases":[]},{"title":"Maison Ikkoku","aliases":[]},{"title":"JoJo's Bizarre Adventure","aliases":[]},{"title":"Fist of the North Star","aliases":[]},{"title":"City Hunter","aliases":[]},{"title":"Saint Seiya","aliases":[]},{"title":"Captain Tsubasa","aliases":[]},{"title":"Hajime no Ippo","aliases":[]},{"title":"Initial D","aliases":[]},{"title":"MF Ghost","aliases":[]},{"title":"Beck","aliases":[]},{"title":"Nodame Cantabile","aliases":[]},{"title":"Black Butler","aliases":[]},{"title":"Pandora Hearts","aliases":[]},{"title":"The Case Study of Vanitas","aliases":[]},{"title":"Moriarty the Patriot","aliases":[]},{"title":"The Ancient Magus' Bride","aliases":[]},{"title":"To Your Eternity","aliases":[]},{"title":"The Apothecary Diaries","aliases":[]},{"title":"Ascendance of a Bookworm","aliases":[]},{"title":"That Time I Got Reincarnated as a Slime","aliases":[]},{"title":"Overlord","aliases":[]},{"title":"Re:Zero","aliases":[]},{"title":"Mushoku Tensei","aliases":[]},{"title":"Sword Art Online","aliases":[]},{"title":"No Game No Life","aliases":[]},{"title":"The Rising of the Shield Hero","aliases":[]},{"title":"Made in Abyss","aliases":[]},{"title":"Land of the Lustrous","aliases":[]},{"title":"Dorohedoro","aliases":[]},{"title":"Ajin: Demi-Human","aliases":[]},{"title":"Blame!","aliases":[]},{"title":"Knights of Sidonia","aliases":[]},{"title":"Parasyte","aliases":[]},{"title":"Monster","aliases":[]},{"title":"20th Century Boys","aliases":[]},{"title":"Pluto","aliases":[]},{"title":"Billy Bat","aliases":[]},{"title":"The Fable","aliases":[]},{"title":"Usogui","aliases":[]},{"title":"Liar Game","aliases":[]},{"title":"Akira","aliases":[]},{"title":"Ghost in the Shell","aliases":[]},{"title":"Nausicaä of the Valley of the Wind","aliases":[]},{"title":"The Girl from the Other Side","aliases":[]},{"title":"Witch Hat Atelier","aliases":[]},{"title":"Delicious in Dungeon","aliases":[]},{"title":"Dungeon Meshi","aliases":[]},{"title":"The Elusive Samurai","aliases":[]},{"title":"Undead Unluck","aliases":[]},{"title":"Mashle","aliases":[]},{"title":"World Trigger","aliases":[]},{"title":"Drifters","aliases":[]},{"title":"Hellsing","aliases":[]},{"title":"Claymore","aliases":[]},{"title":"Gantz","aliases":[]},{"title":"Deadman Wonderland","aliases":[]},{"title":"Prison School","aliases":[]},{"title":"Grand Blue Dreaming","aliases":[]},{"title":"The Way of the Househusband","aliases":[]},{"title":"Hinamatsuri","aliases":[]},{"title":"Barakamon","aliases":[]},{"title":"Silver Spoon","aliases":[]},{"title":"Astra Lost in Space","aliases":[]},{"title":"Planetes","aliases":[]},{"title":"Space Brothers","aliases":[]},{"title":"20th Century Boys","aliases":[]},{"title":"#DRCL midnight children","aliases":[]},{"title":"A Certain Magical Index","aliases":[]},{"title":"Ad Astra","aliases":[]},{"title":"Akane-banashi","aliases":[]},{"title":"Alpi the Soul Sender","aliases":[]},{"title":"Amanchu!","aliases":[]},{"title":"Aria the Masterpiece","aliases":[]},{"title":"Awaken","aliases":[]},{"title":"B-Side","aliases":[]},{"title":"Bâtard","aliases":[]},{"title":"Beast Complex","aliases":[]},{"title":"Beastars","aliases":[]},{"title":"Beyond the Clouds","aliases":[]},{"title":"BL Métamorphose","aliases":[]},{"title":"Black Museum","aliases":[]},{"title":"Black Torch","aliases":[]},{"title":"Bota Bota","aliases":[]},{"title":"Bride Stories","aliases":[]},{"title":"Cesare","aliases":[]},{"title":"City Hunter Rebirth","aliases":[]},{"title":"Clevatess","aliases":[]},{"title":"Coco l'île magique","aliases":[]},{"title":"Coffee Time","aliases":[]},{"title":"Colori Colore Creare","aliases":[]},{"title":"COSMOS","aliases":[]},{"title":"Crazy Food Truck","aliases":[]},{"title":"Crimson Prince","aliases":[]},{"title":"Darwin's Game","aliases":[]},{"title":"Dead Company","aliases":[]},{"title":"Dead Mount Death Play","aliases":[]},{"title":"Dimension W","aliases":[]},{"title":"Dogsred","aliases":[]},{"title":"Doubt","aliases":[]},{"title":"Du mouvement de la Terre","aliases":[]},{"title":"Echoes","aliases":[]},{"title":"Emanon","aliases":[]},{"title":"Emma","aliases":[]},{"title":"Erased","aliases":[]},{"title":"Gaslight Stray Dog Detectives","aliases":[]},{"title":"Gestalt","aliases":[]},{"title":"Gigant","aliases":[]},{"title":"Glitch","aliases":[]},{"title":"Great Kaiju Gaea-Tima","aliases":[]},{"title":"Green Mechanic","aliases":[]},{"title":"Hanada le garnement","aliases":[]},{"title":"Heart Gear","aliases":[]},{"title":"Hideout","aliases":[]},{"title":"Immortal Hounds","aliases":[]},{"title":"Isabella Bird femme exploratrice","aliases":[]},{"title":"Issak","aliases":[]},{"title":"Judge","aliases":[]},{"title":"Kasane la voleuse de visage","aliases":[]},{"title":"Kindergarten Wars","aliases":[]},{"title":"King of Eden","aliases":[]},{"title":"King's Game","aliases":[]},{"title":"L'Eden des sorcières","aliases":[]},{"title":"L'hôtel de l'autre monde","aliases":[]},{"title":"L'île de Hozuki","aliases":[]},{"title":"L'Oiseau bleu","aliases":[]},{"title":"La Danse du soleil et de la lune","aliases":[]},{"title":"La Servante de l'empereur","aliases":[]},{"title":"Last Hero Inuyashiki","aliases":[]},{"title":"Le Palais des assassins","aliases":[]},{"title":"Le Renard et le Petit Tanuki","aliases":[]},{"title":"Le Requiem du Roi des Roses","aliases":[]},{"title":"Les Amants sacrifiés","aliases":[]},{"title":"Les Carnets de l'apothicaire","aliases":[]},{"title":"Les Fleurs du mal","aliases":[]},{"title":"Les Liens du sang","aliases":[]},{"title":"Les Mémoires de Vanitas","aliases":[]},{"title":"Léviathan","aliases":[]},{"title":"Lili-Men","aliases":[]},{"title":"Lockdown","aliases":[]},{"title":"Lost Children","aliases":[]},{"title":"Lost Lad London","aliases":[]},{"title":"Lucika Lucika","aliases":[]},{"title":"Magus of the Library","aliases":[]},{"title":"Manhole","aliases":[]},{"title":"Mechanical Buddy Universe","aliases":[]},{"title":"My Broken Mariko","aliases":[]},{"title":"My Dear Detective","aliases":[]},{"title":"Neeting Life","aliases":[]},{"title":"Nine Peaks","aliases":[]},{"title":"Noise","aliases":[]},{"title":"Outlaw Players","aliases":[]},{"title":"Outsiders","aliases":[]},{"title":"Père & Fils","aliases":[]},{"title":"Phantom Busters","aliases":[]},{"title":"Poison City","aliases":[]},{"title":"Prophecy","aliases":[]},{"title":"Q","aliases":[]},{"title":"Ranking of Kings","aliases":[]},{"title":"Reine d'Égypte","aliases":[]},{"title":"ReLIFE","aliases":[]},{"title":"Reset","aliases":[]},{"title":"Roman Jujutsu Kaisen","aliases":[]},{"title":"Route End","aliases":[]},{"title":"Sanda","aliases":[]},{"title":"Shirley","aliases":[]},{"title":"Slice of Life","aliases":[]},{"title":"Soloist in a Cage","aliases":[]},{"title":"Sous un ciel nouveau","aliases":[]},{"title":"The Bugle Call","aliases":[]},{"title":"The Killer Inside","aliases":[]},{"title":"Tsugumi Project","aliases":[]},{"title":"Übel Blatt","aliases":[]},{"title":"Underwater","aliases":[]},{"title":"Valhallian the Black Iron","aliases":[]},{"title":"Valkyrie Apocalypse","aliases":[]},{"title":"Witch Hunter","aliases":[]}];
+const normalizeTitle=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr').replace(/[^a-z0-9]+/g,' ').trim();
+const panel=document.createElement('section');panel.className='panel';panel.style.margin='0 0 14px';
+panel.innerHTML='<div id="databaseMatches" style="display:grid;gap:8px"></div><p id="databaseSearchStatus" role="status" style="color:#aaa1b5;font-size:12px;margin:8px 0 0">Tape au moins 2 lettres pour rechercher dans la base.</p>';
+root.querySelector('.toolbar').insertAdjacentElement('afterend',panel);
+const rec=document.createElement('section');rec.className='panel';rec.style.marginTop='18px';
+rec.innerHTML='<h2 style="margin:0 0 6px;color:#e0c8ff;font-size:19px">📚 Mangas recommandés</h2><p style="color:#aaa1b5;font-size:13px">Découvre des mangas du catalogue international. Ils ne sont ajoutés à ta collection que si tu appuies sur Ajouter.</p><div class="recommend-tools"><input id="recommendFilter" placeholder="Filtrer les mangas…"><select id="recommendCountry"><option value="all">Tous les pays</option><option value="JP">Japon</option><option value="KR">Corée</option><option value="CN">Chine</option></select><select id="recommendSort"><option value="az">Nom : A → Z</option><option value="za">Nom : Z → A</option></select></div><div id="recommendResults" style="display:grid;gap:8px;margin-top:10px"></div><div style="display:flex;justify-content:space-between;gap:8px;margin-top:10px"><small id="recommendStatus">Chargement…</small><button id="recommendMore">Charger 30 mangas</button></div>';
+$('status').insertAdjacentElement('afterend',rec);
+const css=document.createElement('style');css.textContent='.database-result{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid #393244;border-radius:10px;background:#15121d}.database-result .meta{flex:1;min-width:0}.database-result b,.database-result small{display:block}.database-result small{color:#aaa1b5;font-size:11px;line-height:1.4}.database-result button{font-size:12px;padding:8px;white-space:nowrap}.recommend-tools{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}.recommend-tools input,.recommend-tools select{min-width:0;background:#15121d;color:#fff;border:1px solid #393244;border-radius:9px;padding:10px}@media(max-width:620px){.recommend-tools{grid-template-columns:1fr 1fr}.recommend-tools input{grid-column:1/-1}}';document.head.append(css);
+function addWork(x,btn){const title=(x.title||'').trim(),key=normalizeTitle(title);if(!title)return;const found=series.find(s=>normalizeTitle(s.name)===key);if(found){btn.textContent='Déjà dans Mes mangas';btn.disabled=true;return;}series.push({id:'global-'+(x.sourceId||Date.now()),sourceId:x.sourceId||'',name:title,author:x.author||'',count:Number(x.count)>0?Math.min(500,Number(x.count)):1,owned:[],volumeCountKnown:!!x.known,source:x.source||'',sourceUrl:x.url||'',startYear:x.startYear||0,cover:x.image||'',addedAt:Date.now(),editions:[]});save();render();btn.textContent='Ajouté ✓';btn.disabled=true;}
+function card(x){const w=document.createElement('div');w.className='database-result';const m=document.createElement('div');m.className='meta';const b=document.createElement('b');b.textContent=x.title;const s=document.createElement('small');s.textContent=[x.author,x.startYear,x.extra,x.source].filter(Boolean).join(' • ');m.append(b,s);w.append(m);const btn=document.createElement('button');const exists=series.some(y=>normalizeTitle(y.name)===normalizeTitle(x.title));btn.textContent=exists?'Déjà dans Mes mangas':'＋ Ajouter';btn.disabled=exists;btn.addEventListener('click',()=>addWork(x,btn));w.append(btn);return w;}
+function local(q){const n=normalizeTitle(q);return localMangaCatalog.filter(x=>[x.title,...(x.aliases||[])].some(a=>normalizeTitle(a).includes(n))).slice(0,20).map(x=>({title:x.title,count:1,source:'Base intégrée',sourceId:'local-'+normalizeTitle(x.title).replace(/ /g,'-'),extra:'Édition française et nombre de tomes à confirmer'}));}
+async function remoteSearch(q){const query='query($s:String){Page(page:1,perPage:12){media(type:MANGA,search:$s,isAdult:false,sort:SEARCH_MATCH){id title{romaji english native} volumes startDate{year} siteUrl staff(perPage:1){edges{node{name{full}}}}}}}';const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query,variables:{s:q}})});if(!r.ok)throw Error('Catalogue international indisponible.');const j=await r.json();if(j.errors)throw Error('Réponse AniList invalide.');return j.data.Page.media.map(x=>({title:x.title.english||x.title.romaji||x.title.native,author:x.staff?.edges?.[0]?.node?.name?.full||'',count:x.volumes||1,sourceId:'anilist-'+x.id,source:'AniList • édition française à confirmer',url:x.siteUrl,startYear:x.startDate?.year||0}));}
+let token=0,timer;
+async function search(){const q=$('search').value.trim(),target=$('databaseMatches'),status=$('databaseSearchStatus');target.replaceChildren();if(q.length<2){status.textContent='Tape au moins 2 lettres pour rechercher dans la base.';return;}const localItems=local(q),seen=new Set();const append=items=>items.filter(x=>{const k=normalizeTitle(x.title);if(!k||seen.has(k))return false;seen.add(k);return true;});const first=append(localItems);first.forEach(x=>target.append(card(x)));status.textContent='Recherche dans la base locale…';const mine=++token;try{const ext=append(await remoteSearch(q));if(mine!==token)return;ext.forEach(x=>target.append(card(x)));status.textContent=(first.length+ext.length)+' résultat(s) trouvés.';}catch(e){if(mine===token)status.textContent=first.length?first.length+' résultat(s) locaux. '+e.message:e.message;}}
+$('search').addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(search,250);});
+$('databaseTotal').textContent=localMangaCatalog.length.toLocaleString('fr-FR')+' +';$('databaseTotal').title='Titres intégrés localement ; recherche complémentaire dans AniList';
+let page=1,busy=false,hasNext=true,all=[];
+function renderRec(){const q=normalizeTitle($('recommendFilter').value),c=$('recommendCountry').value,sort=$('recommendSort').value;let a=all.filter(x=>(!q||normalizeTitle(x.title).includes(q))&&(c==='all'||x.country===c));a.sort((x,y)=>sort==='za'?y.title.localeCompare(x.title,'fr'):x.title.localeCompare(y.title,'fr'));$('recommendResults').replaceChildren();a.forEach(x=>$('recommendResults').append(card(x)));$('recommendStatus').textContent=a.length+' mangas affichés sur '+all.length+' chargés.';}
+['recommendFilter','recommendCountry','recommendSort'].forEach(id=>$(id).addEventListener(id==='recommendFilter'?'input':'change',renderRec));
+async function loadRec(){if(busy||!hasNext)return;busy=true;$('recommendMore').disabled=true;try{const query='query($p:Int){Page(page:$p,perPage:30){pageInfo{hasNextPage} media(type:MANGA,isAdult:false,sort:TITLE_ROMAJI){id title{romaji english native} volumes startDate{year} countryOfOrigin siteUrl staff(perPage:1){edges{node{name{full}}}}}}}';const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query,variables:{p:page}})});if(!r.ok)throw Error('Chargement impossible.');const j=await r.json();if(j.errors)throw Error('Erreur du catalogue.');hasNext=j.data.Page.pageInfo.hasNextPage;page++;j.data.Page.media.forEach(x=>{const title=x.title.english||x.title.romaji||x.title.native;if(!all.some(y=>normalizeTitle(y.title)===normalizeTitle(title)))all.push({title,author:x.staff?.edges?.[0]?.node?.name?.full||'',count:x.volumes||1,sourceId:'anilist-'+x.id,source:'AniList',url:x.siteUrl,startYear:x.startDate?.year||0,country:x.countryOfOrigin});});renderRec();$('recommendMore').disabled=!hasNext;}catch(e){$('recommendStatus').textContent=e.message;$('recommendMore').disabled=false;}finally{busy=false;}}
+$('recommendMore').addEventListener('click',loadRec);loadRec();
 function editionArea(article,s){
  if(article.querySelector('.edition-area'))return;
  const area=document.createElement('div');area.className='edition-area';
