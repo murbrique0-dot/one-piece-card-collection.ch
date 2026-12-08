@@ -19,8 +19,22 @@ async function googleBooksCover(title){
   return image.replace('http://','https://');
  }catch(e){return '';}
 }
-function addWork(x,btn){const title=(x.title||'').trim(),key=normalizeTitle(title);if(!title)return;const found=series.find(s=>normalizeTitle(s.name)===key);if(found){btn.textContent='Déjà dans Mes mangas';btn.disabled=true;return;}series.push({id:'global-'+(x.sourceId||Date.now()),sourceId:x.sourceId||'',name:title,author:x.author||'',count:Number(x.count)>0?Math.min(500,Number(x.count)):1,owned:[],volumeCountKnown:!!x.known,source:x.source||'',sourceUrl:x.url||'',startYear:x.startYear||0,cover:x.image||'',addedAt:Date.now(),editions:[]});save();render();btn.textContent='Ajouté ✓';btn.disabled=true;const created=series.find(s=>s.id==='global-'+(x.sourceId||''));if(created&&!created.cover)googleBooksCover(title).then(image=>{if(image){created.cover=image;save();render();}});}
-function card(x){const w=document.createElement('div');w.className='database-result';const m=document.createElement('div');m.className='meta';const b=document.createElement('b');b.textContent=x.title;const s=document.createElement('small');s.textContent=[x.author,x.startYear,x.extra,x.source].filter(Boolean).join(' • ');m.append(b,s);w.append(m);const btn=document.createElement('button');const exists=series.some(y=>normalizeTitle(y.name)===normalizeTitle(x.title));btn.textContent=exists?'Déjà dans Mes mangas':'＋ Ajouter';btn.disabled=exists;btn.addEventListener('click',()=>addWork(x,btn));w.append(btn);return w;}
+function addWork(x,btn){
+ const title=(x.title||'').trim();if(!title)return;
+ const found=series.find(s=>normalizeTitle(s.name)===normalizeTitle(title));
+ openEditor(found?.id||null);
+ $('seriesName').value=found?.name||title;
+ $('volumeCount').value=found?.count||(Number(x.count)>0?Math.min(500,Number(x.count)):1);
+ $('author').value=found?.author||x.author||'';
+ $('coverUrl').value=found?.cover||x.image||'';
+ $('ownedVolumes').value=(found?.owned||[]).join(', ');
+ $('dialogTitle').textContent=found?'Choisir tes tomes':'Ajouter '+title+' à Mes mangas';
+ btn.textContent=found?'Modifier mes tomes':'Choisir les tomes';
+}
+function card(x){const w=document.createElement('div');w.className='database-result';const m=document.createElement('div');m.className='meta';const b=document.createElement('b');b.textContent=x.title;const s=document.createElement('small');s.textContent=[x.author,x.startYear,x.extra,x.source].filter(Boolean).join(' • ');m.append(b,s);w.append(m);const btn=document.createElement('button');const exists=series.find(y=>normalizeTitle(y.name)===normalizeTitle(x.title));
+ const hasOwned=exists&&(exists.owned?.length>0||(exists.editions||[]).some(ed=>(ed.owned||[]).length>0));
+ btn.textContent=hasOwned?'Dans Mes mangas':exists?'＋ Choisir mes tomes':'＋ Choisir les tomes';
+ btn.disabled=false;btn.addEventListener('click',()=>addWork(x,btn));w.append(btn);return w;}
 function local(q){const n=normalizeTitle(q);return localMangaCatalog.filter(x=>[x.title,...(x.aliases||[])].some(a=>normalizeTitle(a).includes(n))).slice(0,20).map(x=>({title:x.title,count:1,source:'Base intégrée',sourceId:'local-'+normalizeTitle(x.title).replace(/ /g,'-'),extra:'Édition française et nombre de tomes à confirmer'}));}
 async function remoteSearch(q){const query='query($s:String){Page(page:1,perPage:12){media(type:MANGA,search:$s,isAdult:false,sort:SEARCH_MATCH){id title{romaji english native} volumes startDate{year} siteUrl staff(perPage:1){edges{node{name{full}}}}}}}';const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query,variables:{s:q}})});if(!r.ok)throw Error('Catalogue international indisponible.');const j=await r.json();if(j.errors)throw Error('Réponse AniList invalide.');return j.data.Page.media.map(x=>({title:x.title.english||x.title.romaji||x.title.native,author:x.staff?.edges?.[0]?.node?.name?.full||'',count:x.volumes||1,sourceId:'anilist-'+x.id,source:'AniList • édition française à confirmer',url:x.siteUrl,startYear:x.startDate?.year||0}));}
 let token=0,timer;
