@@ -48,7 +48,7 @@ async function addWork(x,btn){
  }catch(e){/* L’utilisateur peut toujours choisir ses tomes sans nombre certifié. */}
  if(!known){total=100;hint.textContent='Aucune édition française papier avec un nombre confirmé n’a été trouvée. Choisis tes tomes dans la liste (1 à 100) ; le total restera « à vérifier ».';}
  else hint.textContent='Édition trouvée : '+editionLabel+'. '+total+' tome(s) recensé(s) en français. Coche les tomes que tu possèdes.';
- if(known&&volumeNumbers&&volumeNumbers.length&&volumeNumbers.length!==total)hint.textContent+=' La liste des références disponibles contient '+volumeNumbers.length+' numéro(s) distinct(s) ; vérifie les éventuels numéros manquants.';
+ if(known&&volumeNumbers&&volumeNumbers.length&&volumeNumbers.length!==total)hint.textContent+=' La liste des références disponibles contient '+volumeNumbers.length+' numéro(s) distinct(s) ; vérifie les éventuels numéros manquants.';else if(known&&!volumeNumbers?.length)hint.textContent+=' Le total est indiqué par la fiche, mais la source ne fournit pas la liste détaillée des ISBN : les cases 1 à '+total+' sont générées à partir du total.';
  const volumes=document.createElement('div');volumes.className='volumes';volumes.style.display='grid';
  const numbers=known&&volumeNumbers?.length?volumeNumbers:Array.from({length:total},(_,i)=>i+1);
  const selected=new Set(existing?.owned||[]);
