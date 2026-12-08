@@ -54,6 +54,9 @@ jobs:
           done
       - name: Verify both collection sites and image sources
         run: node .github/scripts/verify-sites.mjs
+      - name: Audit all French manga editions and volume counts
+        timeout-minutes: 30
+        run: node .github/scripts/audit-manga-catalog.mjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
