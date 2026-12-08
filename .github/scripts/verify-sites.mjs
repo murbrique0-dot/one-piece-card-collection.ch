@@ -47,7 +47,8 @@ for (const site of ["mangas","pokemon"]) {
   check(html.includes('id="installBtn"') || html.includes('id="install"'), site + ": bouton d'installation présent");
 }
 
-check(read("mangas/index.html").includes("https://graphql.anilist.co"), "Manga: recherche automatique de couvertures AniList");
+check(read("mangas/index.html").includes("https://scrin.is/api/v1/search"), "Manga: recherche de couvertures francophones Scrinis");
+check(read("mangas/global-library.js").includes("https://scrin.is/api/v1/search"), "Manga: recherche du catalogue francophone Scrinis");
 check(read("mangas/global-library.js").includes("https://www.googleapis.com/books/v1/volumes?"), "Manga: couvertures des livres via Google Books");
 check(read("pokemon/index.html").includes("function imageUrl(c)"), "Pokémon: fonction de chargement des images de cartes");
 
