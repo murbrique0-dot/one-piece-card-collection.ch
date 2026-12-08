@@ -14,7 +14,7 @@ window.mangaViewMode='catalogue';
 const panel=document.createElement('section');
 panel.className='panel';
 panel.style.cssText='margin:0 0 14px;line-height:1.5';
-panel.innerHTML='<h2 style="margin:0 0 6px;color:#e0c8ff;font-size:19px">🌐 Catalogue mondial de mangas et livres</h2><p style="margin:0 0 10px;color:#aaa1b5;font-size:13px">Recherche internationale dans AniList et Google Books. Le total mondial exact est inconnu ; le compteur ci-dessous indique les séries de manga répertoriées dans AniList. Notre catalogue personnel contient <strong id="localSeriesCount">0</strong> séries ajoutées. Priorité au français ; l’anglais est recherché si aucune édition française n’est trouvée.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input id="globalQuery" placeholder="Titre, auteur ou ISBN…" aria-label="Recherche internationale" style="grid-column:1/-1;background:#15121d;color:#fff;border:1px solid #393244;border-radius:9px;padding:11px"><select id="globalKind" style="background:#15121d;color:#fff;border:1px solid #393244;border-radius:9px;padding:10px"><option value="all">Toutes les catégories</option><option value="manga">Manga</option><option value="novel">Light novel / roman</option><option value="oneshot">One-shot</option><option value="manhwa">Manhwa</option><option value="manhua">Manhua</option><option value="artbook">Artbook</option><option value="guide">Guide / livre dérivé</option></select></div><div style="display:flex;gap:8px;margin-top:8px"><button id="globalSearch" type="button">Rechercher</button><button id="globalClear" type="button">Effacer</button></div><div id="globalResults" style="display:grid;gap:8px;margin-top:12px" aria-live="polite"></div><p id="globalStatus" role="status" style="color:#aaa1b5;font-size:12px;margin:8px 0 0">Sources : AniList et Google Books. Les résultats dépendent de leurs catalogues. Pour les mangas, AniList décrit surtout l’œuvre originale ; Google Books aide à repérer une édition française puis anglaise. Vérifie toujours l’éditeur et l’ISBN.</p>';
+panel.innerHTML='<h2 style="margin:0 0 6px;color:#e0c8ff;font-size:19px">🌐 Catalogue mondial de mangas et livres</h2><p style="margin:0 0 10px;color:#aaa1b5;font-size:13px">Séries répertoriées dans notre catalogue personnel : <strong id="localSeriesCount">0</strong>. Séries de manga indexées dans AniList : <strong id="aniListTotal">chargement…</strong>. Le total mondial exact n’est pas recensé par une source unique. Priorité au français ; l’anglais est recherché si aucune édition française n’est trouvée.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input id="globalQuery" placeholder="Titre, auteur ou ISBN…" aria-label="Recherche internationale" style="grid-column:1/-1;background:#15121d;color:#fff;border:1px solid #393244;border-radius:9px;padding:11px"><select id="globalKind" style="background:#15121d;color:#fff;border:1px solid #393244;border-radius:9px;padding:10px"><option value="all">Toutes les catégories</option><option value="manga">Manga</option><option value="novel">Light novel / roman</option><option value="oneshot">One-shot</option><option value="manhwa">Manhwa</option><option value="manhua">Manhua</option><option value="artbook">Artbook</option><option value="guide">Guide / livre dérivé</option></select></div><div style="display:flex;gap:8px;margin-top:8px"><button id="globalSearch" type="button">Rechercher</button><button id="globalClear" type="button">Effacer</button></div><div id="globalResults" style="display:grid;gap:8px;margin-top:12px" aria-live="polite"></div><p id="globalStatus" role="status" style="color:#aaa1b5;font-size:12px;margin:8px 0 0">Sources : AniList et Google Books. Les résultats dépendent de leurs catalogues. Pour les mangas, AniList décrit surtout l’œuvre originale ; Google Books aide à repérer une édition française puis anglaise. Vérifie toujours l’éditeur et l’ISBN.</p>';
 const list=document.getElementById('seriesList');
 root.insertBefore(panel,list||null);
 const css=document.createElement('style');
@@ -96,10 +96,41 @@ async function loadAniListTotal(){
    const line=document.createElement('p');line.style.cssText='margin:0 0 10px;color:#aaa1b5;font-size:12px';
    line.textContent='Mangas répertoriés dans AniList : '+total.toLocaleString('fr-FR')+' (œuvres indexées, pas un recensement de tous les mangas existants).';
    panel.insertBefore(line,panel.querySelector('#globalQuery'));
+   $('aniListTotal').textContent=total.toLocaleString('fr-FR');
   }
  }catch(e){}
 }
 loadAniListTotal();
+
+const discover=document.createElement('section');
+discover.style.cssText='margin-top:14px;padding-top:12px;border-top:1px solid #393244';
+discover.innerHTML='<h3 style="margin:0 0 5px;color:#e0c8ff;font-size:16px">Découvrir un maximum de mangas</h3><p style="margin:0 0 9px;color:#aaa1b5;font-size:12px">Parcours les séries internationales les plus populaires répertoriées dans AniList. Charge les pages suivantes et ajoute uniquement les séries que tu veux suivre à ta collection.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="discoverLoad" type="button">Charger des mangas</button><button id="discoverMore" type="button" disabled>Charger 30 de plus</button></div><div id="discoverResults" style="display:grid;gap:8px;margin-top:10px"></div><p id="discoverStatus" role="status" style="color:#aaa1b5;font-size:12px;margin:8px 0 0"></p>';
+panel.append(discover);
+let discoverPage=1,discoverTotal=0,discoverBusy=false;
+async function loadDiscover(reset){
+ if(discoverBusy)return;
+ discoverBusy=true;
+ const status=$('discoverStatus'),load=$('discoverLoad'),more=$('discoverMore');
+ if(reset){discoverPage=1;$('discoverResults').replaceChildren();}
+ status.textContent='Chargement des mangas…';load.disabled=true;more.disabled=true;
+ try{
+  const query='query($page:Int){Page(page:$page,perPage:30){pageInfo{total currentPage hasNextPage} media(type:MANGA,isAdult:false,sort:POPULARITY_DESC){id title{romaji english native} format countryOfOrigin volumes startDate{year} siteUrl coverImage{large} staff(perPage:2){edges{node{name{full}}}}}}}';
+  const response=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query,variables:{page:discoverPage}})});
+  if(!response.ok)throw new Error('AniList indisponible ('+response.status+').');
+  const data=await response.json();if(data.errors)throw new Error('Erreur dans le catalogue AniList.');
+  const page=data.data.Page;discoverTotal=page.pageInfo.total;
+  page.media.forEach(m=>{
+   const item={title:m.title.english||m.title.romaji||m.title.native,author:m.staff?.edges?.[0]?.node?.name?.full||'',count:m.volumes||1,known:false,sourceId:'anilist-'+m.id,source:'AniList',url:m.siteUrl,image:m.coverImage?.large||'',kind:'manga',kindLabel:m.format||'Manga',startYear:m.startDate?.year||0,extra:[m.countryOfOrigin,m.startDate?.year,'tomes selon AniList, édition à confirmer'].filter(Boolean).join(' • ')};
+   $('discoverResults').append(card(item));
+  });
+  status.textContent='Page '+discoverPage+' • '+$('discoverResults').childElementCount+' mangas affichés • '+discoverTotal.toLocaleString('fr-FR')+' œuvres indexées dans AniList.';
+  discoverPage++;
+  more.disabled=!page.pageInfo.hasNextPage;
+ }catch(e){status.textContent=e.message||'Impossible de charger le catalogue.';}
+ finally{discoverBusy=false;load.disabled=false;}
+}
+$('discoverLoad').addEventListener('click',()=>loadDiscover(true));
+$('discoverMore').addEventListener('click',()=>loadDiscover(false));
 $('globalSearch').addEventListener('click',search);
 $('globalQuery').addEventListener('keydown',e=>{if(e.key==='Enter')search();});
 $('globalClear').addEventListener('click',()=>{$('globalQuery').value='';$('globalResults').replaceChildren();$('globalStatus').textContent='Recherche effacée.';});
@@ -114,6 +145,8 @@ function setView(mode){
  root.querySelectorAll('.toolbar,.actions,.install-note,#seriesList,#status').forEach(el=>el.classList.toggle('hidden',catalogue));
  if(!catalogue){$('search').value='';$('filter').value='all';render();}
  $('localSeriesCount').textContent=String(series.length);
+ if($('ownedSeriesTotal'))$('ownedSeriesTotal').textContent=String(series.filter(s=>s.owned.length>0).length);
+ if($('ownedTotal'))$('ownedTotal').textContent=String(series.reduce((n,s)=>n+s.owned.length,0));
 }
 $('tabCatalogue').addEventListener('click',()=>setView('catalogue'));
 $('tabMine').addEventListener('click',()=>setView('mine'));
