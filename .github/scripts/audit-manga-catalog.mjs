@@ -1,7 +1,7 @@
 import fs from "node:fs";
 
 const source = fs.readFileSync("mangas/global-library.js","utf8");
-const match = source.match(/const localMangaCatalog=(\\[[\\s\\S]*?\\]);\\s*\\nlet catalogAudit=/);
+const match = source.match(/const localMangaCatalog=(\[[\s\S]*?\]);\s*\nlet catalogAudit=/);
 if (!match) throw new Error("Catalogue local introuvable");
 const catalog = JSON.parse(match[1]);
 const norm = s => String(s||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
