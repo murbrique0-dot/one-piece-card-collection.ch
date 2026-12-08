@@ -29,8 +29,8 @@ footer{max-width:1250px;margin:auto;padding:0 18px 28px;color:var(--muted);font-
 <main>
 <section class="stats">
  <div class="stat"><b id="ownedSeriesTotal">0</b><span>Séries différentes dans ta collection</span></div>
- <div class="stat"><b id="ownedTotal">0</b><span>Livres / tomes possédés au total</span></div>
- <div class="stat"><b id="allTotal">0</b><span>Tomes référencés dans tes séries</span></div>
+ <div class="stat"><b id="ownedTotal">0</b><span>Tomes possédés (toutes éditions)</span></div>
+ <div class="stat"><b id="allTotal">0</b><span>Tomes suivis (toutes éditions)</span></div>
  <div class="stat"><b id="percent">0%</b><span>Collection complétée<div class="progress"><div id="globalProgress"></div></div></span></div>
 </section>
 <div class="toolbar">
@@ -69,10 +69,10 @@ const expandedSeries=new Set();
 function loadData(){try{const x=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(x)){const list=x.map(s=>({...s,owned:Array.isArray(s.owned)?s.owned:[]}));const one=list.find(s=>s.id==='one-piece');if(one&&one.count===110&&one.volumeCountKnown!==true){one.count=114;one.volumeCountKnown=true;one.edition='Édition française Glénat';one.sourceUrl='https://www.glenat.com/glenat-manga/series-one-piece/';}let con=list.find(s=>s.id==='detective-conan'||/detective conan|détective conan/i.test(s.name||''));if(!con){con={...starter.find(s=>s.id==='detective-conan'),owned:[]};list.push(con);}else if(con.count===1&&con.volumeCountKnown===false){con.count=107;con.volumeCountKnown=true;con.edition='Édition française Kana';con.sourceUrl='https://www.kana.fr/series/detective-conan/';}const drStone=starter.find(s=>s.id==='dr-stone');if(drStone&&!list.some(s=>s.id==='dr-stone'||/dr\.?\s*stone/i.test(s.name||'')))list.push({...drStone,owned:[]});return list;}}catch(e){}return starter.map(s=>({...s,owned:[]}));}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(series));return true;}catch(e){$('status').textContent='Impossible d’enregistrer sur cet appareil. Exporte ta collection et vérifie l’espace disponible.';$('status').classList.remove('hidden');return false;}}
 const $=id=>document.getElementById(id);
-function stats(){let owned=0,total=0,ownedSeries=0;series.forEach(s=>{owned+=s.owned.length;total+=s.count;if(s.owned.length>0)ownedSeries++});$('ownedSeriesTotal').textContent=ownedSeries;$('ownedTotal').textContent=owned;$('allTotal').textContent=total;$('percent').textContent=(total?Math.round(owned/total*100):0)+'%';$('globalProgress').style.width=(total?Math.min(100,owned/total*100):0)+'%';}
+function stats(){let owned=0,total=0,ownedSeries=0;series.forEach(s=>{const editionOwned=(s.editions||[]).reduce((n,ed)=>n+(Array.isArray(ed.owned)?ed.owned.length:0),0);const editionTotal=(s.editions||[]).reduce((n,ed)=>n+(Number(ed.count)||0),0);const mainOwned=Array.isArray(s.owned)?s.owned.length:0;owned+=mainOwned+editionOwned;total+=(Number(s.count)||0)+editionTotal;if(mainOwned+editionOwned>0)ownedSeries++});$('ownedSeriesTotal').textContent=ownedSeries;$('ownedTotal').textContent=owned;$('allTotal').textContent=total;$('percent').textContent=(total?Math.round(owned/total*100):0)+'%';$('globalProgress').style.width=(total?Math.min(100,owned/total*100):0)+'%';}
 function render(){
  const q=$('search').value.trim().toLocaleLowerCase('fr'),f=$('filter').value,sort=$('sort').value;
- let items=series.filter(s=>(s.name+' '+(s.author||'')).toLocaleLowerCase('fr').includes(q)&&(window.mangaViewMode!=='mine'||s.owned.length>0));
+ let items=series.filter(s=>(s.name+' '+(s.author||'')).toLocaleLowerCase('fr').includes(q)&&(window.mangaViewMode!=='mine'||s.owned.length>0||(s.editions||[]).some(ed=>(ed.owned||[]).length>0)));
  items=items.filter(s=>f==='missing'?s.owned.length<s.count:f==='complete'?s.owned.length>=s.count:true);
  items.sort((a,b)=>{if(sort==='progress')return (b.owned.length/b.count)-(a.owned.length/a.count);if(sort==='missing')return (b.count-b.owned.length)-(a.count-a.owned.length);if(sort==='recent'||sort==='oldest'){const ay=Number(a.startYear)||0,by=Number(b.startYear)||0;if(!ay&&!by)return a.name.localeCompare(b.name,'fr');if(!ay)return 1;if(!by)return -1;return sort==='recent'?by-ay:ay-by;}if(sort==='volAsc')return a.count-b.count||a.name.localeCompare(b.name,'fr');if(sort==='volDesc')return b.count-a.count||a.name.localeCompare(b.name,'fr');return a.name.localeCompare(b.name,'fr');});
  $('seriesList').innerHTML='';
