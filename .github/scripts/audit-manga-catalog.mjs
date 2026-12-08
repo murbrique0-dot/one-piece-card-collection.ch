@@ -53,7 +53,7 @@ async function audit(item) {
     ongoing:detail.status||null
   };
 }
-let cursor=0,done=0;
+let cursor=0,done=0,coversChecked=0,coversReachable=0;\nasync function checkCover(url){if(!url)return 'missing';const full=url.startsWith('http')?url:'https://scrin.is'+url.replace('.webp','_w160.webp');try{let response=await fetch(full,{method:'HEAD',signal:AbortSignal.timeout(12000)});if(response.status===405||response.status===403)response=await fetch(full,{headers:{Range:'bytes=0-0'},signal:AbortSignal.timeout(12000)});return response.ok?'reachable':'unreachable';}catch{return 'unreachable';}}
 async function worker() {
   while(true) {
     const index=cursor++;
@@ -74,7 +74,7 @@ const summary={
   noFrenchPrintCount:values.filter(x=>x.status==="no-french-print-count").length,
   notFound:values.filter(x=>x.status==="not-found").length,
   errors:values.filter(x=>x.status==="error").length,
-  duplicateWarnings:warnings.length
+  duplicateWarnings:warnings.length,coversChecked,coversReachable,coversUnreachable: coversChecked-coversReachable
 };
 fs.writeFileSync("mangas/catalog-audit.json",JSON.stringify({summary,results,warnings},null,2)+"\\n");
 console.log("Résumé audit manga:",summary);
