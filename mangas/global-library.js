@@ -8,7 +8,7 @@ const canonicalByAlias=new Map();
 localMangaCatalog.forEach(item=>[item.title,...(item.aliases||[])].forEach(alias=>{const key=normalizeTitle(alias);if(key&&!canonicalByAlias.has(key))canonicalByAlias.set(key,item.title);}));
 const canonicalTitle=title=>canonicalByAlias.get(normalizeTitle(title))||title;
 const panel=document.createElement('section');panel.className='panel';panel.style.margin='0 0 14px';
-panel.innerHTML='<div id="databaseMatches" style="display:grid;gap:8px"></div><p id="databaseSearchStatus" role="status" style="color:#aaa1b5;font-size:12px;margin:8px 0 0">Tape au moins 2 lettres pour rechercher dans la base.</p>';
+panel.innerHTML='<div id="databaseMatches" style="display:grid;gap:8px"></div><p id="databaseSearchStatus" role="status" style="color:#aaa1b5;font-size:12px;margin:8px 0 0">Tape au moins 2 lettres pour rechercher dans la base.</p><p style="color:#aaa1b5;font-size:11px;margin:6px 0 0">Données francophones et couvertures : Scrinis. Les fiches peuvent être incomplètes ; nombre de tomes non confirmé = affiché comme à vérifier.</p>';
 root.querySelector('.toolbar').insertAdjacentElement('afterend',panel);
 const css=document.createElement('style');css.textContent='.database-result{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid #393244;border-radius:10px;background:#15121d}.database-result .meta{flex:1;min-width:0}.database-result b,.database-result small{display:block}.database-result small{color:#aaa1b5;font-size:11px;line-height:1.4}.database-result button{font-size:12px;padding:8px;white-space:nowrap}.recommend-tools{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px}.recommend-tools input,.recommend-tools select{min-width:0;background:#15121d;color:#fff;border:1px solid #393244;border-radius:9px;padding:10px}@media(max-width:620px){.recommend-tools{grid-template-columns:1fr 1fr}.recommend-tools input{grid-column:1/-1}}';document.head.append(css);
 async function googleBooksCover(title){
@@ -19,41 +19,68 @@ async function googleBooksCover(title){
   return image.replace('http://','https://');
  }catch(e){return '';}
 }
-function addWork(x,btn){
+async function addWork(x,btn){
  const title=(x.title||'').trim();if(!title)return;
  const existing=series.find(s=>normalizeTitle(s.name)===normalizeTitle(title));
  const card=btn.closest('.database-result'),old=card.querySelector('.volume-picker');
  if(old){old.remove();btn.textContent=existing&&existing.owned?.length?'Dans Mes mangas':'＋ Choisir les tomes';return;}
  document.querySelectorAll('.volume-picker').forEach(el=>el.remove());
  const picker=document.createElement('div');picker.className='volume-picker';picker.style.cssText='width:100%;padding:12px;border:1px solid #59436d;border-radius:10px;background:#211d2b;margin-top:8px';
- const knownTotal=Number(existing?.count||x.count)||0;const total=Math.max(1,Math.min(500,knownTotal||100));
- const hint=document.createElement('p');hint.textContent=knownTotal?'Sélectionne les tomes que tu possèdes, comme dans Mes mangas.':'Nombre total inconnu : tu peux sélectionner les numéros de tomes que tu possèdes (1 à 100).';hint.style.cssText='font-size:12px;color:#aaa1b5;margin:0 0 10px';picker.append(hint);
+ const hint=document.createElement('p');hint.textContent='Recherche de l’édition française et de ses tomes…';hint.style.cssText='font-size:12px;color:#aaa1b5;margin:0 0 10px';picker.append(hint);card.append(picker);btn.textContent='Fermer la sélection';
+ let total=100,known=false,editionLabel='',volumeNumbers=null;
+ try{
+  if(x.publicId){
+   const r=await fetch('https://scrin.is/api/v1/series/'+encodeURIComponent(x.publicId),{headers:{Accept:'application/json'}});
+   if(r.ok){
+    const d=await r.json(),editions=Array.isArray(d.editions)?d.editions:[];
+    const fr=editions.filter(e=>String(e.lang||'').toLowerCase().startsWith('fr')&&String(e.medium||'').toLowerCase()==='print').sort((a,b)=>Number(!!b.is_primary)-Number(!!a.is_primary))[0];
+    if(fr){
+     editionLabel=[fr.publisher,fr.edition, 'édition française papier'].filter(Boolean).join(' • ');
+     total=Number(fr.volume_count)||0;known=Number.isInteger(total)&&total>0;
+     if(fr.edition&&fr.medium&&fr.lang){
+      const params=new URLSearchParams({edition:fr.edition,medium:fr.medium,edition_lang:fr.lang});
+      const vr=await fetch('https://scrin.is/api/v1/series/'+encodeURIComponent(x.publicId)+'?'+params.toString(),{headers:{Accept:'application/json'}});
+      if(vr.ok){const vd=await vr.json();const vs=Array.isArray(vd.volumes)?vd.volumes:[];const nums=vs.map(v=>Number(v.n)).filter(n=>Number.isInteger(n)&&n>0);if(nums.length)volumeNumbers=[...new Set(nums)].sort((a,b)=>a-b);}
+     }
+    }
+   }
+  }
+ }catch(e){/* L’utilisateur peut toujours choisir ses tomes sans nombre certifié. */}
+ if(!known){total=100;hint.textContent='Aucune édition française papier avec un nombre confirmé n’a été trouvée. Choisis tes tomes dans la liste (1 à 100) ; le total restera « à vérifier ».';}
+ else hint.textContent='Édition trouvée : '+editionLabel+'. '+total+' tome(s) recensé(s) en français. Coche les tomes que tu possèdes.';
+ if(known&&volumeNumbers&&volumeNumbers.length&&volumeNumbers.length!==total)hint.textContent+=' La liste des références disponibles contient '+volumeNumbers.length+' numéro(s) distinct(s) ; vérifie les éventuels numéros manquants.';
  const volumes=document.createElement('div');volumes.className='volumes';volumes.style.display='grid';
+ const numbers=known&&volumeNumbers?.length?volumeNumbers:Array.from({length:total},(_,i)=>i+1);
  const selected=new Set(existing?.owned||[]);
- for(let n=1;n<=total;n++){
+ numbers.forEach(n=>{
   const label=document.createElement('label');label.className='vol'+(selected.has(n)?' owned':'');label.title='Tome '+n+' de '+title;
   const cb=document.createElement('input');cb.type='checkbox';cb.checked=selected.has(n);cb.setAttribute('aria-label','Tome '+n+' de '+title);
   cb.addEventListener('change',()=>{if(cb.checked)selected.add(n);else selected.delete(n);label.classList.toggle('owned',cb.checked);});
   const txt=document.createElement('span');txt.textContent='Tome '+n;label.append(cb,txt);volumes.append(label);
- }
+ });
  picker.append(volumes);
  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:12px';
  const saveBtn=document.createElement('button');saveBtn.type='button';saveBtn.textContent='Enregistrer mes tomes';saveBtn.addEventListener('click',()=>{
   const owned=[...selected].sort((a,b)=>a-b);
   if(!owned.length){hint.textContent='Coche au moins un tome que tu possèdes.';return;}
   let target=existing;
-  if(!target){target={id:'manga-'+Date.now(),name:title,author:x.author||'',count:total,owned:[],addedAt:Date.now(),volumeCountKnown:Number(x.count)>1};series.push(target);}
-  target.count=total;target.owned=owned;target.author=target.author||x.author||'';target.startYear=target.startYear||x.startYear||0;target.addedAt=target.addedAt||Date.now();
-  save();render();if(!target.coverLocked)fetchCover(target);
+  if(!target){target={id:'manga-'+Date.now(),name:title,author:'',count:total,owned:[],addedAt:Date.now()};series.push(target);}
+  target.count=total;target.volumeCountKnown=known;target.volumeNumbers=known?numbers:undefined;target.edition=known?editionLabel:'Édition française non confirmée';target.sourceUrl=x.url||'';target.cover=target.cover||x.coverUrl||'';target.owned=owned;target.addedAt=target.addedAt||Date.now();
+  save();render();if(!target.coverLocked&&!target.cover)fetchCover(target);
  });
  const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Annuler';cancel.addEventListener('click',()=>picker.remove());
- actions.append(saveBtn,cancel);picker.append(actions);card.append(picker);btn.textContent='Fermer la sélection';
+ actions.append(saveBtn,cancel);picker.append(actions);
 }
-function card(x){const w=document.createElement('div');w.className='database-result';w.style.flexWrap='wrap';const m=document.createElement('div');m.className='meta';const b=document.createElement('b');b.textContent=x.title;const s=document.createElement('small');s.textContent=[x.author,x.startYear,x.extra,x.source].filter(Boolean).join(' • ');m.append(b,s);w.append(m);const btn=document.createElement('button');const exists=series.find(y=>normalizeTitle(y.name)===normalizeTitle(x.title));const hasOwned=exists&&(exists.owned?.length>0||(exists.editions||[]).some(ed=>(ed.owned||[]).length>0));btn.textContent=hasOwned?'Dans Mes mangas':'＋ Choisir les tomes';btn.addEventListener('click',()=>addWork(x,btn));w.append(btn);return w;}
+function card(x){const w=document.createElement('div');w.className='database-result';w.style.flexWrap='wrap';if(x.coverUrl){const img=document.createElement('img');img.src=x.coverUrl.startsWith('http')?x.coverUrl:'https://scrin.is'+x.coverUrl.replace('.webp','_w160.webp');img.alt='Couverture de '+x.title;img.loading='lazy';img.style.cssText='width:48px;height:68px;object-fit:cover;border-radius:6px';img.onerror=()=>img.remove();w.append(img);}const m=document.createElement('div');m.className='meta';const b=document.createElement('b');b.textContent=x.title;const s=document.createElement('small');s.textContent=[x.author,x.startYear,x.extra,x.source].filter(Boolean).join(' • ');m.append(b,s);w.append(m);const btn=document.createElement('button');const exists=series.find(y=>normalizeTitle(y.name)===normalizeTitle(x.title));const hasOwned=exists&&(exists.owned?.length>0||(exists.editions||[]).some(ed=>(ed.owned||[]).length>0));btn.textContent=hasOwned?'Dans Mes mangas':'＋ Choisir les tomes';btn.addEventListener('click',()=>addWork(x,btn));w.append(btn);return w;}
 function local(q){const n=normalizeTitle(q);return localMangaCatalog.filter(x=>[x.title,...(x.aliases||[])].some(a=>normalizeTitle(a).includes(n))).slice(0,20).map(x=>({title:x.title,count:null,source:'Base intégrée',sourceId:'local-'+normalizeTitle(x.title).replace(/ /g,'-'),extra:'Édition française et nombre de tomes à confirmer'}));}
-async function remoteSearch(q){const query='query($s:String){Page(page:1,perPage:12){media(type:MANGA,search:$s,isAdult:false,sort:SEARCH_MATCH){id title{romaji english native} volumes startDate{year} siteUrl staff(perPage:1){edges{node{name{full}}}}}}}';const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query,variables:{s:q}})});if(!r.ok)throw Error('Catalogue international indisponible.');const j=await r.json();if(j.errors)throw Error('Réponse AniList invalide.');return j.data.Page.media.map(x=>({title:canonicalTitle(x.title.english||x.title.romaji||x.title.native||''),author:x.staff?.edges?.[0]?.node?.name?.full||'',count:x.volumes||null,sourceId:'anilist-'+x.id,source:'AniList • édition française à confirmer',url:x.siteUrl,startYear:x.startDate?.year||0}));}
+async function remoteSearch(q){
+ const r=await fetch('https://scrin.is/api/v1/search?q='+encodeURIComponent(q)+'&limit=12',{headers:{Accept:'application/json'}});
+ if(!r.ok)throw Error(r.status===429?'Limite quotidienne de recherche atteinte. Réessaie plus tard.':'Catalogue français temporairement indisponible.');
+ const j=await r.json();
+ return (j.items||[]).filter(x=>!x.nsfw).map(x=>({title:x.title||'',sourceId:'scrinis-'+x.public_n,publicId:x.public_n,coverUrl:x.cover_url||'',source:'Scrinis • catalogue francophone',url:'https://scrin.is/fr/series/'+x.public_n}));
+}
 let token=0,timer;
-async function search(){const q=$('search').value.trim(),target=$('databaseMatches'),status=$('databaseSearchStatus');target.replaceChildren();if(q.length<2){status.textContent='Tape au moins 2 lettres pour rechercher dans la base.';return;}const localItems=local(q),seen=new Set();const addKeys=x=>[x.title,...(localMangaCatalog.find(m=>m.title===x.title)?.aliases||[])].map(normalizeTitle).filter(Boolean);const append=items=>items.filter(x=>{const keys=addKeys(x);if(!keys.length||keys.some(k=>seen.has(k)))return false;keys.forEach(k=>seen.add(k));return true;});const first=append(localItems);first.forEach(x=>target.append(card(x)));status.textContent='Recherche dans la base locale…';const mine=++token;try{const ext=append(await remoteSearch(q));if(mine!==token)return;ext.forEach(x=>target.append(card(x)));status.textContent=(first.length+ext.length)+' résultat(s) trouvés.';}catch(e){if(mine===token)status.textContent=first.length?first.length+' résultat(s) locaux. '+e.message:e.message;}}
+async function search(){const q=$('search').value.trim(),target=$('databaseMatches'),status=$('databaseSearchStatus');target.replaceChildren();if(q.length<2){status.textContent='Tape au moins 2 lettres pour rechercher dans la base.';return;}const localItems=local(q),seen=new Set();const addKeys=x=>[x.title,...(localMangaCatalog.find(m=>m.title===x.title)?.aliases||[])].map(normalizeTitle).filter(Boolean);const append=items=>items.filter(x=>{const keys=addKeys(x);if(!keys.length||keys.some(k=>seen.has(k)))return false;keys.forEach(k=>seen.add(k));return true;});const mine=++token;status.textContent='Recherche dans le catalogue francophone…';try{const remote=await remoteSearch(q);if(mine!==token)return;const ext=append(remote);ext.forEach(x=>target.append(card(x)));const first=append(localItems);first.forEach(x=>target.append(card(x)));status.textContent=(first.length+ext.length)+' résultat(s) trouvés. Les fiches françaises viennent de Scrinis.';}catch(e){if(mine!==token)return;const first=append(localItems);first.forEach(x=>target.append(card(x)));status.textContent=first.length?first.length+' résultat(s) locaux. '+e.message:e.message;}}
 $('search').addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(search,250);});
 $('databaseTotal').textContent=localMangaCatalog.length.toLocaleString('fr-FR');
 $('databaseTotal').title='Nombre exact de séries uniques enregistrées dans la base locale.';
