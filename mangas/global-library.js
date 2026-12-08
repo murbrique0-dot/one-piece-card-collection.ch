@@ -87,7 +87,7 @@ async function search(){
 }
 async function loadAniListTotal(){
  try{
-  const query='query{Page(page:1,perPage:1){pageInfo{total}}}';
+  const query='query{Page(page:1,perPage:1){pageInfo{total} media(type:MANGA,isAdult:false){id}}}';
   const response=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query})});
   if(!response.ok)throw new Error('AniList indisponible');
   const data=await response.json();
