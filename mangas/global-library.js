@@ -98,6 +98,7 @@ async function loadAniListTotal(){
   const data=await response.json();
   const total=data.data?.Page?.pageInfo?.total;
   if(Number.isFinite(total)){
+   const databaseTotal=document.getElementById('databaseTotal');if(databaseTotal)databaseTotal.textContent=total.toLocaleString('fr-FR');
    const line=document.createElement('p');line.style.cssText='margin:0 0 10px;color:#aaa1b5;font-size:12px';
    line.textContent='Mangas répertoriés dans AniList : '+total.toLocaleString('fr-FR')+' (œuvres indexées, pas un recensement de tous les mangas existants).';
    panel.insertBefore(line,panel.querySelector('#globalQuery'));
