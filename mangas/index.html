@@ -69,7 +69,7 @@ const expandedSeries=new Set();
 function loadData(){try{const x=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(x)){const seeded=new Set(['one-piece','naruto','dragon-ball','demon-slayer','jujutsu-kaisen','my-hero-academia','spy-family','attack-on-titan','chainsaw-man','tokyo-revengers','detective-conan','dr-stone']);return x.map(s=>({...s,owned:Array.isArray(s.owned)?s.owned:[]})).filter(s=>!seeded.has(s.id)||s.owned.length>0||(s.editions||[]).some(ed=>(ed.owned||[]).length>0));}}catch(e){}return [];}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(series));return true;}catch(e){$('status').textContent='Impossible d’enregistrer sur cet appareil. Exporte ta collection et vérifie l’espace disponible.';$('status').classList.remove('hidden');return false;}}
 const $=id=>document.getElementById(id);
-function stats(){let owned=0,total=0,ownedSeries=0;series.filter(s=>s.owned.length>0||(s.editions||[]).some(ed=>(ed.owned||[]).length>0)).forEach(s=>{const editionOwned=(s.editions||[]).reduce((n,ed)=>n+(Array.isArray(ed.owned)?ed.owned.length:0),0);const editionTotal=(s.editions||[]).reduce((n,ed)=>n+(Number(ed.count)||0),0);const mainOwned=Array.isArray(s.owned)?s.owned.length:0;owned+=mainOwned+editionOwned;if(s.volumeCountKnown!==false)total+=(Number(s.count)||0);total+=editionTotal;if(mainOwned+editionOwned>0)ownedSeries++});$('ownedSeriesTotal').textContent=ownedSeries;$('ownedTotal').textContent=owned;if($('allTotal'))$('allTotal').textContent=total;$('percent').textContent=(total?Math.round(owned/total*100):0)+'%';$('globalProgress').style.width=(total?Math.min(100,owned/total*100):0)+'%';}
+function stats(){let owned=0,total=0,knownOwned=0,ownedSeries=0;series.filter(s=>s.owned.length>0||(s.editions||[]).some(ed=>(ed.owned||[]).length>0)).forEach(s=>{const editionOwned=(s.editions||[]).reduce((n,ed)=>n+(Array.isArray(ed.owned)?ed.owned.length:0),0);const editionTotal=(s.editions||[]).reduce((n,ed)=>n+(Number(ed.count)||0),0);const mainOwned=Array.isArray(s.owned)?s.owned.length:0;owned+=mainOwned+editionOwned;if(s.volumeCountKnown!==false){total+=(Number(s.count)||0);knownOwned+=mainOwned;}total+=editionTotal;knownOwned+=editionOwned;if(mainOwned+editionOwned>0)ownedSeries++});$('ownedSeriesTotal').textContent=ownedSeries;$('ownedTotal').textContent=owned;if($('allTotal'))$('allTotal').textContent=total;$('percent').textContent=(total?Math.round(knownOwned/total*100):0)+'%';$('globalProgress').style.width=(total?Math.min(100,knownOwned/total*100):0)+'%';}
 function render(){
  const q=$('search').value.trim().toLocaleLowerCase('fr'),f=$('filter').value,sort=$('sort').value;
  let items=series.filter(s=>(s.name+' '+(s.author||'')).toLocaleLowerCase('fr').includes(q)&&(s.owned.length>0||(s.editions||[]).some(ed=>(ed.owned||[]).length>0)));
@@ -109,12 +109,12 @@ async function fetchCover(s){
  if(!s||s.coverLocked||coverLookups.has(s.id)||(!s.cover&&!s.startYear&&s.coverChecked))return;
  coverLookups.add(s.id);
  try{
-  const query='query($search:String){Media(type:MANGA,search:$search,isAdult:false,sort:SEARCH_MATCH){id title{romaji english native} startDate{year} coverImage{large}}}';
-  const searches=s.id==='detective-conan'?['Detective Conan','Case Closed']:[s.name];let match=null;
-  for(const searchName of searches){const response=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query,variables:{search:searchName}})});if(!response.ok)continue;const data=await response.json();match=data.data?.Media;if(match?.coverImage?.large)break;}
-  if(!match)throw new Error('AniList');
-  if(match){if(!s.cover&&match.coverImage?.large)s.cover=match.coverImage.large;if(!s.startYear&&match.startDate?.year)s.startYear=match.startDate.year;s.coverChecked=true;save();if(document.querySelector('[data-series-id="'+CSS.escape(s.id)+'"]'))render();}
- }catch(e){/* L'image reste modifiable manuellement si la source est indisponible. */}
+  const response=await fetch('https://scrin.is/api/v1/search?q='+encodeURIComponent(s.name)+'&limit=8',{headers:{Accept:'application/json'}});
+  if(!response.ok)return;
+  const data=await response.json(),wanted=normalizeTitle(s.name);
+  const match=(data.items||[]).filter(x=>!x.nsfw).find(x=>normalizeTitle(x.title)===wanted);
+  if(match?.cover_url&&!s.cover){s.cover=match.cover_url.startsWith('http')?match.cover_url:'https://scrin.is'+match.cover_url.replace('.webp','_w320.webp');s.coverSource='Scrinis';s.sourceUrl=s.sourceUrl||('https://scrin.is/fr/series/'+match.public_n);s.coverChecked=true;save();if(document.querySelector('[data-series-id="'+CSS.escape(s.id)+'"]'))render();}
+ }catch(e){/* Pas de correspondance exacte : aucune couverture approximative n’est appliquée. */}
 }
 function enrichVisibleCovers(){series.forEach(s=>{if(!s.cover&&!s.coverLocked)fetchCover(s);});}
 
