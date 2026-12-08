@@ -71,7 +71,7 @@ const $=id=>document.getElementById(id);
 function stats(){let owned=0,total=0;series.forEach(s=>{owned+=s.owned.length;total+=s.count});$('ownedTotal').textContent=owned;$('allTotal').textContent=total;$('percent').textContent=(total?Math.round(owned/total*100):0)+'%';$('globalProgress').style.width=(total?Math.min(100,owned/total*100):0)+'%';}
 function render(){
  const q=$('search').value.trim().toLocaleLowerCase('fr'),f=$('filter').value,sort=$('sort').value;
- let items=series.filter(s=>(s.name+' '+(s.author||'')).toLocaleLowerCase('fr').includes(q));
+ let items=series.filter(s=>(s.name+' '+(s.author||'')).toLocaleLowerCase('fr').includes(q)&&(window.mangaViewMode!=='mine'||s.owned.length>0));
  items=items.filter(s=>f==='missing'?s.owned.length<s.count:f==='complete'?s.owned.length>=s.count:true);
  items.sort((a,b)=>{if(sort==='progress')return (b.owned.length/b.count)-(a.owned.length/a.count);if(sort==='missing')return (b.count-b.owned.length)-(a.count-a.owned.length);if(sort==='recent'||sort==='oldest'){const ay=Number(a.startYear)||0,by=Number(b.startYear)||0;if(!ay&&!by)return a.name.localeCompare(b.name,'fr');if(!ay)return 1;if(!by)return -1;return sort==='recent'?by-ay:ay-by;}if(sort==='volAsc')return a.count-b.count||a.name.localeCompare(b.name,'fr');if(sort==='volDesc')return b.count-a.count||a.name.localeCompare(b.name,'fr');return a.name.localeCompare(b.name,'fr');});
  $('seriesList').innerHTML='';
