@@ -73,41 +73,63 @@ async function googleBooks(q,kind,lang){
   return {title:v.title||'Titre inconnu',author:(v.authors||[]).join(', '),count:1,known:false,sourceId:'gbooks-'+id,source:'Google Books',url:v.infoLink||('https://books.google.com/books?id='+id),image:(v.imageLinks?.thumbnail||'').replace('http://','https://'),startYear:Number(String(v.publishedDate||'').slice(0,4))||0,kind:kind==='artbook'?'artbook':kind==='guide'?'guide':kind==='novel'?'light-novel':kind==='manga'?'manga':kind==='manhwa'?'manhwa':kind==='manhua'?'manhua':'book',kindLabel:kind==='artbook'?'Artbook':kind==='guide'?'Guide / livre':kind==='novel'?'Light novel / roman':kind==='manga'?'Manga':kind==='manhwa'?'Manhwa':kind==='manhua'?'Manhua':'Livre',editionLanguage:(v.language||lang)==='fr'?'Français':'Anglais',publisher:v.publisher||'',isbn,extra:[v.publishedDate,isbn?'ISBN '+isbn:v.publisher].filter(Boolean).join(' • ')};
  });
 }
+// Base locale de découverte : titres de séries connus, sans inventer leurs éditions ni leur nombre de tomes.
+const localMangaCatalog=[{"title":"Fullmetal Alchemist","aliases":[]},{"title":"Hunter x Hunter","aliases":[]},{"title":"Bleach","aliases":[]},{"title":"Death Note","aliases":[]},{"title":"Tokyo Ghoul","aliases":[]},{"title":"Black Clover","aliases":[]},{"title":"Fairy Tail","aliases":[]},{"title":"Blue Exorcist","aliases":[]},{"title":"Haikyu!!","aliases":[]},{"title":"Kuroko's Basket","aliases":[]},{"title":"Slam Dunk","aliases":[]},{"title":"Vagabond","aliases":[]},{"title":"Berserk","aliases":[]},{"title":"Vinland Saga","aliases":[]},{"title":"Kingdom","aliases":[]},{"title":"Golden Kamuy","aliases":[]},{"title":"The Promised Neverland","aliases":[]},{"title":"Dr. STONE","aliases":[]},{"title":"Fire Force","aliases":[]},{"title":"Soul Eater","aliases":[]},{"title":"D.Gray-man","aliases":[]},{"title":"Katekyo Hitman Reborn!","aliases":[]},{"title":"Gintama","aliases":[]},{"title":"Assassination Classroom","aliases":[]},{"title":"Food Wars!","aliases":[]},{"title":"The Seven Deadly Sins","aliases":[]},{"title":"Four Knights of the Apocalypse","aliases":[]},{"title":"Blue Lock","aliases":[]},{"title":"Ao Ashi","aliases":[]},{"title":"Dandadan","aliases":[]},{"title":"Sakamoto Days","aliases":[]},{"title":"Kaiju No. 8","aliases":[]},{"title":"Spy x Family","aliases":[]},{"title":"Frieren","aliases":[]},{"title":"Oshi no Ko","aliases":[]},{"title":"Kaguya-sama: Love Is War","aliases":[]},{"title":"Komi Can't Communicate","aliases":[]},{"title":"The Dangers in My Heart","aliases":[]},{"title":"My Dress-Up Darling","aliases":[]},{"title":"Bocchi the Rock!","aliases":[]},{"title":"Yotsuba&!","aliases":[]},{"title":"March Comes in Like a Lion","aliases":[]},{"title":"Your Lie in April","aliases":[]},{"title":"A Silent Voice","aliases":[]},{"title":"Orange","aliases":[]},{"title":"Nana","aliases":[]},{"title":"Paradise Kiss","aliases":[]},{"title":"Fruits Basket","aliases":[]},{"title":"Ouran High School Host Club","aliases":[]},{"title":"Skip Beat!","aliases":[]},{"title":"Cardcaptor Sakura","aliases":[]},{"title":"Sailor Moon","aliases":[]},{"title":"Magic Knight Rayearth","aliases":[]},{"title":"xxxHolic","aliases":[]},{"title":"Chobits","aliases":[]},{"title":"Tokyo Mew Mew","aliases":[]},{"title":"Inuyasha","aliases":[]},{"title":"Ranma ½","aliases":[]},{"title":"Urusei Yatsura","aliases":[]},{"title":"Maison Ikkoku","aliases":[]},{"title":"JoJo's Bizarre Adventure","aliases":[]},{"title":"Fist of the North Star","aliases":[]},{"title":"City Hunter","aliases":[]},{"title":"Saint Seiya","aliases":[]},{"title":"Captain Tsubasa","aliases":[]},{"title":"Hajime no Ippo","aliases":[]},{"title":"Initial D","aliases":[]},{"title":"MF Ghost","aliases":[]},{"title":"Beck","aliases":[]},{"title":"Nodame Cantabile","aliases":[]},{"title":"Black Butler","aliases":[]},{"title":"Pandora Hearts","aliases":[]},{"title":"The Case Study of Vanitas","aliases":[]},{"title":"Moriarty the Patriot","aliases":[]},{"title":"The Ancient Magus' Bride","aliases":[]},{"title":"To Your Eternity","aliases":[]},{"title":"The Apothecary Diaries","aliases":[]},{"title":"Ascendance of a Bookworm","aliases":[]},{"title":"That Time I Got Reincarnated as a Slime","aliases":[]},{"title":"Overlord","aliases":[]},{"title":"Re:Zero","aliases":[]},{"title":"Mushoku Tensei","aliases":[]},{"title":"Sword Art Online","aliases":[]},{"title":"No Game No Life","aliases":[]},{"title":"The Rising of the Shield Hero","aliases":[]},{"title":"Made in Abyss","aliases":[]},{"title":"Land of the Lustrous","aliases":[]},{"title":"Dorohedoro","aliases":[]},{"title":"Ajin: Demi-Human","aliases":[]},{"title":"Blame!","aliases":[]},{"title":"Knights of Sidonia","aliases":[]},{"title":"Parasyte","aliases":[]},{"title":"Monster","aliases":[]},{"title":"20th Century Boys","aliases":[]},{"title":"Pluto","aliases":[]},{"title":"Billy Bat","aliases":[]},{"title":"The Fable","aliases":[]},{"title":"Usogui","aliases":[]},{"title":"Liar Game","aliases":[]},{"title":"Akira","aliases":[]},{"title":"Ghost in the Shell","aliases":[]},{"title":"Nausicaä of the Valley of the Wind","aliases":[]},{"title":"The Girl from the Other Side","aliases":[]},{"title":"Witch Hat Atelier","aliases":[]},{"title":"Delicious in Dungeon","aliases":[]},{"title":"Dungeon Meshi","aliases":[]},{"title":"The Elusive Samurai","aliases":[]},{"title":"Undead Unluck","aliases":[]},{"title":"Mashle","aliases":[]},{"title":"World Trigger","aliases":[]},{"title":"Drifters","aliases":[]},{"title":"Hellsing","aliases":[]},{"title":"Claymore","aliases":[]},{"title":"Gantz","aliases":[]},{"title":"Deadman Wonderland","aliases":[]},{"title":"Prison School","aliases":[]},{"title":"Grand Blue Dreaming","aliases":[]},{"title":"The Way of the Househusband","aliases":[]},{"title":"Hinamatsuri","aliases":[]},{"title":"Barakamon","aliases":[]},{"title":"Silver Spoon","aliases":[]},{"title":"Astra Lost in Space","aliases":[]},{"title":"Planetes","aliases":[]},{"title":"Space Brothers","aliases":[]},{"title":"20th Century Boys","aliases":[]}];
+
+function normalizeTitle(value){
+ return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr').replace(/[^a-z0-9]+/g,' ').trim();
+}
+function localCatalogResults(q){
+ const needle=normalizeTitle(q);
+ if(needle.length<2)return [];
+ return localMangaCatalog.filter(x=>[x.title,...x.aliases].some(v=>normalizeTitle(v).includes(needle))).slice(0,30).map(x=>({title:x.title,author:'',count:1,known:false,sourceId:'local-manga-'+x.title.toLowerCase().replace(/[^a-z0-9]+/g,'-'),source:'Base de données intégrée • édition et tomes à confirmer',kind:'manga',kindLabel:'Manga',extra:'Titre répertorié — nombre de tomes et édition française à vérifier'}));
+}
+
+function showLocalMatches(){
+ const q=$('globalQuery').value.trim();
+ const results=localCatalogResults(q);
+ $('globalResults').replaceChildren();
+ results.forEach(x=>$('globalResults').append(card(x)));
+ if(q.length<2){$('globalStatus').textContent='Tape au moins 2 lettres pour chercher directement dans la base intégrée.';return;}
+ $('globalStatus').textContent=results.length
+  ? results.length+' titre(s) trouvé(s) directement dans la base intégrée. Appuie sur Rechercher pour compléter avec les catalogues externes.'
+  : 'Aucun titre correspondant dans la base intégrée. Appuie sur Rechercher pour chercher aussi dans AniList et Google Books.';
+}
+
 async function search(){
  const q=$('globalQuery').value.trim(),kind=$('globalKind').value,lang='fr';
  if(!q){$('globalStatus').textContent='Saisis un titre, un auteur ou un ISBN.';return;}
- $('globalResults').replaceChildren();$('globalStatus').textContent='Recherche dans les catalogues…';
- const normalized=q.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ const normalized=normalizeTitle(q);
  const verified=[
   {match:['my hero academia','boku no hero academia','my hero'],title:'My Hero Academia',author:'Kohei Horikoshi',count:42,known:true,sourceId:'verified-my-hero-academia-fr',source:'Éditeur français Ki-oon — série française complète, 42 tomes',url:'https://www.ki-oon.com/mangas/tomes-1942-my-hero-academia.html',kind:'manga',kindLabel:'Manga • édition française',editionLanguage:'Français',publisher:'Ki-oon',extra:'42 tomes en français • série terminée • ISBN du tome 42 : 979-10-327-1965-7'},
   {match:['medaka box','medaka-box','medaka'],title:'Medaka Box',author:'Nisio Isin / Akira Akatsuki',count:22,known:true,sourceId:'verified-medaka-box-fr',source:'Références bibliographiques VF — Tonkam',url:'https://mangainsight.fr/observatoire/series/medaka-box/',kind:'manga',kindLabel:'Manga • édition française',editionLanguage:'Français',publisher:'Delcourt / Tonkam',extra:'22 tomes en français • série terminée'}
  ];
- 
-// Base locale de découverte : titres de séries connus, sans inventer leurs éditions ni leur nombre de tomes.
-const localMangaCatalog=[{"title":"Fullmetal Alchemist","aliases":[]},{"title":"Hunter x Hunter","aliases":[]},{"title":"Bleach","aliases":[]},{"title":"Death Note","aliases":[]},{"title":"Tokyo Ghoul","aliases":[]},{"title":"Black Clover","aliases":[]},{"title":"Fairy Tail","aliases":[]},{"title":"Blue Exorcist","aliases":[]},{"title":"Haikyu!!","aliases":[]},{"title":"Kuroko's Basket","aliases":[]},{"title":"Slam Dunk","aliases":[]},{"title":"Vagabond","aliases":[]},{"title":"Berserk","aliases":[]},{"title":"Vinland Saga","aliases":[]},{"title":"Kingdom","aliases":[]},{"title":"Golden Kamuy","aliases":[]},{"title":"The Promised Neverland","aliases":[]},{"title":"Dr. STONE","aliases":[]},{"title":"Fire Force","aliases":[]},{"title":"Soul Eater","aliases":[]},{"title":"D.Gray-man","aliases":[]},{"title":"Katekyo Hitman Reborn!","aliases":[]},{"title":"Gintama","aliases":[]},{"title":"Assassination Classroom","aliases":[]},{"title":"Food Wars!","aliases":[]},{"title":"The Seven Deadly Sins","aliases":[]},{"title":"Four Knights of the Apocalypse","aliases":[]},{"title":"Blue Lock","aliases":[]},{"title":"Ao Ashi","aliases":[]},{"title":"Dandadan","aliases":[]},{"title":"Sakamoto Days","aliases":[]},{"title":"Kaiju No. 8","aliases":[]},{"title":"Spy x Family","aliases":[]},{"title":"Frieren","aliases":[]},{"title":"Oshi no Ko","aliases":[]},{"title":"Kaguya-sama: Love Is War","aliases":[]},{"title":"Komi Can't Communicate","aliases":[]},{"title":"The Dangers in My Heart","aliases":[]},{"title":"My Dress-Up Darling","aliases":[]},{"title":"Bocchi the Rock!","aliases":[]},{"title":"Yotsuba&!","aliases":[]},{"title":"March Comes in Like a Lion","aliases":[]},{"title":"Your Lie in April","aliases":[]},{"title":"A Silent Voice","aliases":[]},{"title":"Orange","aliases":[]},{"title":"Nana","aliases":[]},{"title":"Paradise Kiss","aliases":[]},{"title":"Fruits Basket","aliases":[]},{"title":"Ouran High School Host Club","aliases":[]},{"title":"Skip Beat!","aliases":[]},{"title":"Cardcaptor Sakura","aliases":[]},{"title":"Sailor Moon","aliases":[]},{"title":"Magic Knight Rayearth","aliases":[]},{"title":"xxxHolic","aliases":[]},{"title":"Chobits","aliases":[]},{"title":"Tokyo Mew Mew","aliases":[]},{"title":"Inuyasha","aliases":[]},{"title":"Ranma ½","aliases":[]},{"title":"Urusei Yatsura","aliases":[]},{"title":"Maison Ikkoku","aliases":[]},{"title":"JoJo's Bizarre Adventure","aliases":[]},{"title":"Fist of the North Star","aliases":[]},{"title":"City Hunter","aliases":[]},{"title":"Saint Seiya","aliases":[]},{"title":"Captain Tsubasa","aliases":[]},{"title":"Hajime no Ippo","aliases":[]},{"title":"Initial D","aliases":[]},{"title":"MF Ghost","aliases":[]},{"title":"Beck","aliases":[]},{"title":"Nodame Cantabile","aliases":[]},{"title":"Black Butler","aliases":[]},{"title":"Pandora Hearts","aliases":[]},{"title":"The Case Study of Vanitas","aliases":[]},{"title":"Moriarty the Patriot","aliases":[]},{"title":"The Ancient Magus' Bride","aliases":[]},{"title":"To Your Eternity","aliases":[]},{"title":"The Apothecary Diaries","aliases":[]},{"title":"Ascendance of a Bookworm","aliases":[]},{"title":"That Time I Got Reincarnated as a Slime","aliases":[]},{"title":"Overlord","aliases":[]},{"title":"Re:Zero","aliases":[]},{"title":"Mushoku Tensei","aliases":[]},{"title":"Sword Art Online","aliases":[]},{"title":"No Game No Life","aliases":[]},{"title":"The Rising of the Shield Hero","aliases":[]},{"title":"Made in Abyss","aliases":[]},{"title":"Land of the Lustrous","aliases":[]},{"title":"Dorohedoro","aliases":[]},{"title":"Ajin: Demi-Human","aliases":[]},{"title":"Blame!","aliases":[]},{"title":"Knights of Sidonia","aliases":[]},{"title":"Parasyte","aliases":[]},{"title":"Monster","aliases":[]},{"title":"20th Century Boys","aliases":[]},{"title":"Pluto","aliases":[]},{"title":"Billy Bat","aliases":[]},{"title":"The Fable","aliases":[]},{"title":"Usogui","aliases":[]},{"title":"Liar Game","aliases":[]},{"title":"Akira","aliases":[]},{"title":"Ghost in the Shell","aliases":[]},{"title":"Nausicaä of the Valley of the Wind","aliases":[]},{"title":"The Girl from the Other Side","aliases":[]},{"title":"Witch Hat Atelier","aliases":[]},{"title":"Delicious in Dungeon","aliases":[]},{"title":"Dungeon Meshi","aliases":[]},{"title":"The Elusive Samurai","aliases":[]},{"title":"Undead Unluck","aliases":[]},{"title":"Mashle","aliases":[]},{"title":"World Trigger","aliases":[]},{"title":"Drifters","aliases":[]},{"title":"Hellsing","aliases":[]},{"title":"Claymore","aliases":[]},{"title":"Gantz","aliases":[]},{"title":"Deadman Wonderland","aliases":[]},{"title":"Prison School","aliases":[]},{"title":"Grand Blue Dreaming","aliases":[]},{"title":"The Way of the Househusband","aliases":[]},{"title":"Hinamatsuri","aliases":[]},{"title":"Barakamon","aliases":[]},{"title":"Silver Spoon","aliases":[]},{"title":"Astra Lost in Space","aliases":[]},{"title":"Planetes","aliases":[]},{"title":"Space Brothers","aliases":[]},{"title":"20th Century Boys","aliases":[]}];
-function localCatalogResults(q){
- const needle=q.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('fr').trim();
- if(needle.length<2)return [];
- return localMangaCatalog.filter(x=>[x.title,...x.aliases].some(v=>v.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('fr').includes(needle))).slice(0,30).map(x=>({title:x.title,author:'',count:1,known:false,sourceId:'local-manga-'+x.title.toLowerCase().replace(/[^a-z0-9]+/g,'-'),source:'Base de données intégrée • édition et tomes à confirmer',kind:'manga',kindLabel:'Manga',extra:'Titre répertorié — nombre de tomes et édition française à vérifier'}));
-}
-
- const curated=verified.find(x=>x.match.some(alias=>normalized===alias||normalized.includes(alias)||alias.includes(normalized)));
+ const curated=verified.find(x=>x.match.some(alias=>normalized===normalizeTitle(alias)||normalized.includes(normalizeTitle(alias))||normalizeTitle(alias).includes(normalized)));
  let results=localCatalogResults(q);
+ if(curated&&!results.some(x=>normalizeTitle(x.title)===normalizeTitle(curated.title)))results.unshift(curated);
+ const seen=new Set();
+ const appendUnique=items=>items.filter(x=>{const k=normalizeTitle(x.title);if(!k||seen.has(k))return false;seen.add(k);return true;});
+ results=appendUnique(results);
+ $('globalResults').replaceChildren();
+ results.forEach(x=>$('globalResults').append(card(x)));
+ $('globalStatus').textContent='Recherche dans la base intégrée…';
  try{
-  if(['all','manga','novel','oneshot','manhwa','manhua'].includes(kind))results=results.concat(await anilist(q,kind==='all'?'':kind,lang));
+  let remote=[];
+  if(['all','manga','novel','oneshot','manhwa','manhua'].includes(kind))remote=remote.concat(await anilist(q,kind==='all'?'':kind,lang));
   if(['all','manga','novel','oneshot','manhwa','manhua','artbook','guide'].includes(kind)){
    let books=await googleBooks(q,kind,lang);
    if(!books.length)books=await googleBooks(q,kind,'en');
-   results=results.concat(books);
+   remote=remote.concat(books);
   }
+  const added=appendUnique(remote);
+  added.forEach(x=>$('globalResults').append(card(x)));
+  results=results.concat(added);
+  $('globalStatus').textContent=results.length+' résultat(s) au total. La recherche commence par la base intégrée, puis complète avec AniList et Google Books.';
  }catch(e){
-  if(!curated){$('globalStatus').textContent=e.message||'Recherche impossible pour le moment.';return;}
+  $('globalStatus').textContent=results.length
+   ? results.length+' résultat(s) trouvés dans la base intégrée. Les catalogues externes sont temporairement indisponibles.'
+   : (e.message||'Recherche impossible pour le moment.')+' Aucun titre trouvé dans la base intégrée.';
  }
- if(curated&&!results.some(x=>x.sourceId===curated.sourceId))results.unshift(curated);
- const seen=new Set();results=results.filter(x=>{const k=(x.title||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr').replace(/[^a-z0-9]+/g,' ').trim();if(seen.has(k))return false;seen.add(k);return true;});
- if(!results.length){$('globalStatus').textContent='Aucun résultat. Essaie un autre titre ou une autre langue.';return;}
- results.forEach(x=>$('globalResults').append(card(x)));
- $('globalStatus').textContent=results.length+' résultat(s). Les fiches françaises confirmées sont signalées par leur source ; les autres résultats restent à vérifier.';
 }
 async function loadAniListTotal(){
  const mainCount=document.getElementById('databaseTotal');
@@ -178,6 +200,7 @@ async function loadDiscover(reset){
 }
 $('discoverLoad').addEventListener('click',()=>loadDiscover(true));
 $('discoverMore').addEventListener('click',()=>loadDiscover(false));
+$('globalQuery').addEventListener('input',showLocalMatches);
 $('globalSearch').addEventListener('click',search);
 $('globalQuery').addEventListener('keydown',e=>{if(e.key==='Enter')search();});
 $('globalClear').addEventListener('click',()=>{$('globalQuery').value='';$('globalResults').replaceChildren();$('globalStatus').textContent='Recherche effacée.';});
