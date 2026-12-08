@@ -33,7 +33,7 @@ async function addWork(x,btn){
    const r=await fetch('https://scrin.is/api/v1/series/'+encodeURIComponent(x.publicId),{headers:{Accept:'application/json'}});
    if(r.ok){
     const d=await r.json(),editions=Array.isArray(d.editions)?d.editions:[];
-    const fr=editions.filter(e=>String(e.lang||'').toLowerCase().startsWith('fr')&&String(e.medium||'').toLowerCase()==='print').sort((a,b)=>Number(!!b.is_primary)-Number(!!a.is_primary))[0];
+    const fr=editions.filter(e=>String(e.lang||'').toLowerCase().startsWith('fr')&&String(e.medium||'').toLowerCase()==='print'&&Number(e.volume_count)>0).sort((a,b)=>Number(b.volume_count)-Number(a.volume_count)||Number(!!b.is_primary)-Number(!!a.is_primary))[0];
     if(fr){
      editionLabel=[fr.publisher,fr.edition, 'édition française papier'].filter(Boolean).join(' • ');
      total=Number(fr.volume_count)||0;known=Number.isInteger(total)&&total>0;
