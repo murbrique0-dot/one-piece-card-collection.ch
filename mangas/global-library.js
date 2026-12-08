@@ -150,12 +150,11 @@ function setView(mode){
  root.querySelectorAll('.toolbar,.actions,.install-note,#seriesList,#status').forEach(el=>el.classList.toggle('hidden',catalogue));
  if(!catalogue){$('search').value='';$('filter').value='all';render();}
  $('localSeriesCount').textContent=String(series.length);
- if($('ownedSeriesTotal'))$('ownedSeriesTotal').textContent=String(series.filter(s=>s.owned.length>0).length);
- if($('ownedTotal'))$('ownedTotal').textContent=String(series.reduce((n,s)=>n+s.owned.length,0));
+ stats();
 }
 $('tabCatalogue').addEventListener('click',()=>setView('catalogue'));
 $('tabMine').addEventListener('click',()=>setView('mine'));
-setView('catalogue');
+setView('mine');
 
 function editionArea(article,s){
  if(article.querySelector('.edition-area'))return;
