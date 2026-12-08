@@ -1,7 +1,7 @@
 const CACHE='manga-collection-v42';
 const SHELL=[
  './','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png',
- './global-library.js','./verification.js','./catalog-audit.json','./ton-pwa-config.js','./ton-pwa-install.js'
+ './global-library.js','./verification.js','./ton-pwa-config.js','./ton-pwa-install.js'
 ];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)));
