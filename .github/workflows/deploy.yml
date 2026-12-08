@@ -63,6 +63,10 @@ jobs:
         with:
           path: .
           name: github-pages-${{ github.run_attempt }}
+      # GitHub Pages can briefly fail to list a freshly uploaded artifact.
+      # Wait for artifact visibility before deploying.
+      - name: Wait for Pages artifact availability
+        run: sleep 60
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
