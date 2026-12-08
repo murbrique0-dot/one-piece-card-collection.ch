@@ -102,9 +102,9 @@ async function loadAniListTotal(){
    const line=document.createElement('p');line.style.cssText='margin:0 0 10px;color:#aaa1b5;font-size:12px';
    line.textContent='Mangas répertoriés dans AniList : '+total.toLocaleString('fr-FR')+' (œuvres indexées, pas un recensement de tous les mangas existants).';
    panel.insertBefore(line,panel.querySelector('#globalQuery'));
-   $('aniListTotal').textContent=total.toLocaleString('fr-FR');
+   if($('aniListTotal'))$('aniListTotal').textContent=total.toLocaleString('fr-FR');
   }
- }catch(e){}
+ }catch(e){const target=document.getElementById('databaseTotal');if(target)target.textContent='Indisponible';}
 }
 loadAniListTotal();
 
