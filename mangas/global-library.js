@@ -38,8 +38,7 @@ async function addWork(x,btn){
    const r=await fetch('https://scrin.is/api/v1/series/'+encodeURIComponent(x.publicId),{headers:{Accept:'application/json'}});
    if(r.ok){
     const d=await r.json(),editions=Array.isArray(d.editions)?d.editions:[];
-    const fr=editions.filter(e=>String(e.lang||'').toLowerCase().startsWith('fr')&&String(e.medium||'').toLowerCase()==='print'&&Number(e.volume_count)>0)
-      .sort((a,b)=>Number(!!b.is_primary)-Number(!!a.is_primary)||Number(b.volume_count)-Number(a.volume_count))[0];
+    const fr=editions.filter(e=>String(e.lang||'').toLowerCase().startsWith('fr')&&String(e.medium||'').toLowerCase()==='print'&&Number(e.volume_count)>0).sort((a,b)=>Number(!!b.is_primary)-Number(!!a.is_primary)||Number(b.volume_count)-Number(a.volume_count))[0];
     if(fr){
      editionLabel=[fr.publisher,fr.edition,'édition française papier'].filter(Boolean).join(' • ');
      total=Number(fr.volume_count)||0;known=Number.isInteger(total)&&total>0&&total!==100;
@@ -49,59 +48,25 @@ async function addWork(x,btn){
       if(vr.ok){
        const vd=await vr.json(),vs=Array.isArray(vd.volumes)?vd.volumes:[];
        const nums=[...new Set(vs.map(v=>Number(v.n)).filter(n=>Number.isInteger(n)&&n>0))].sort((a,b)=>a-b);
-       if(nums.length){
-        volumeNumbers=nums;
-        const max=Math.max(...nums),contiguous=nums.length===max&&nums[0]===1;
-        if(total===100&&max<100&&contiguous){total=max;known=true;}
-        else if(known&&max>total&&contiguous){total=max;}
-       }
+       if(nums.length){volumeNumbers=nums;const max=Math.max(...nums),contiguous=nums.length===max&&nums[0]===1;if(total===100&&max<100&&contiguous){total=max;known=true;}else if(known&&max>total&&contiguous)total=max;}
       }
      }
     }
    }
   }
- }catch(e){/* Le nombre reste non confirmé si la source ne répond pas. */}
+ }catch(e){}
  if(total===100&&!volumeNumbers?.length)known=false;
- if(!known){
-  total=0;hint.textContent='Nombre de tomes français non confirmé. Aucun faux total de 100 ne sera affiché. Tu peux ajouter uniquement les numéros que tu possèdes ; le total restera « à vérifier ».';
- }else{
-  hint.textContent='Édition trouvée : '+editionLabel+'. '+total+' tome(s) recensé(s) en français. Coche les tomes que tu possèdes.';
-  if(volumeNumbers?.length&&volumeNumbers.length!==total)hint.textContent+=' La liste détaillée contient '+volumeNumbers.length+' numéros distincts ; certains numéros sont à contrôler.';
-  else if(!volumeNumbers?.length)hint.textContent+=' Le total est fourni par la fiche, mais la liste détaillée des tomes n’est pas disponible.';
- }
+ if(!known){total=0;hint.textContent='Nombre de tomes français non confirmé. Aucun faux total de 100 ne sera affiché. Tu peux ajouter uniquement les numéros que tu possèdes ; le total restera « à vérifier ».';
+ }else{hint.textContent='Édition trouvée : '+editionLabel+'. '+total+' tome(s) recensé(s) en français. Coche les tomes que tu possèdes.';if(volumeNumbers?.length&&volumeNumbers.length!==total)hint.textContent+=' La liste détaillée contient '+volumeNumbers.length+' numéros distincts ; certains numéros sont à contrôler.';else if(!volumeNumbers?.length)hint.textContent+=' La liste détaillée des tomes n’est pas disponible.';}
  const volumes=document.createElement('div');volumes.className='volumes';volumes.style.display='grid';
+ const addManualNumber=n=>{if(!Number.isInteger(n)||n<1||n>500||[...volumes.children].some(el=>el.dataset.volumeNumber===String(n)))return;selected.add(n);const label=document.createElement('label');label.className='vol owned';label.dataset.volumeNumber=String(n);const cb=document.createElement('input');cb.type='checkbox';cb.checked=true;cb.addEventListener('change',()=>{if(cb.checked)selected.add(n);else selected.delete(n);label.classList.toggle('owned',cb.checked);});label.append(cb,document.createTextNode('Tome '+n));volumes.append(label);};
+ if(!known){const manual=document.createElement('div');manual.style.cssText='display:flex;gap:8px;align-items:center;margin:8px 0';const numberInput=document.createElement('input');numberInput.type='number';numberInput.min='1';numberInput.max='500';numberInput.placeholder='N° du tome';numberInput.style.cssText='width:110px;padding:8px;background:#15121d;color:#fff;border:1px solid #59436d;border-radius:7px';const addNumber=document.createElement('button');addNumber.type='button';addNumber.textContent='Ajouter ce tome';addNumber.addEventListener('click',()=>{const n=Number(numberInput.value);if(!Number.isInteger(n)||n<1||n>500){hint.textContent='Entre un numéro de tome valide (1 à 500).';return;}addManualNumber(n);numberInput.value='';});manual.append(numberInput,addNumber);picker.append(manual);}
  const numbers=known?(volumeNumbers?.length?volumeNumbers:Array.from({length:total},(_,i)=>i+1)):[];
- const addManualNumber=n=>{
-  if(!Number.isInteger(n)||n<1||n>500||[...volumes.children].some(el=>el.dataset.volumeNumber===String(n)))return;
-  selected.add(n);const label=document.createElement('label');label.className='vol owned';label.dataset.volumeNumber=String(n);
-  const cb=document.createElement('input');cb.type='checkbox';cb.checked=true;cb.addEventListener('change',()=>{if(cb.checked)selected.add(n);else selected.delete(n);label.classList.toggle('owned',cb.checked);});
-  label.append(cb,document.createTextNode('Tome '+n));volumes.append(label);
- };
- if(!known){
-  const manual=document.createElement('div');manual.style.cssText='display:flex;gap:8px;align-items:center;margin:8px 0';
-  const numberInput=document.createElement('input');numberInput.type='number';numberInput.min='1';numberInput.max='500';numberInput.placeholder='N° du tome';numberInput.style.cssText='width:110px;padding:8px;background:#15121d;color:#fff;border:1px solid #59436d;border-radius:7px';
-  const addNumber=document.createElement('button');addNumber.type='button';addNumber.textContent='Ajouter ce tome';
-  addNumber.addEventListener('click',()=>{const n=Number(numberInput.value);if(!Number.isInteger(n)||n<1||n>500){hint.textContent='Entre un numéro de tome valide (1 à 500).';return;}addManualNumber(n);numberInput.value='';});
-  manual.append(numberInput,addNumber);picker.append(manual);
- }
- numbers.forEach(n=>{
-  const label=document.createElement('label');label.className='vol'+(selected.has(n)?' owned':'');label.title='Tome '+n+' de '+title;label.dataset.volumeNumber=String(n);
-  const cb=document.createElement('input');cb.type='checkbox';cb.checked=selected.has(n);cb.setAttribute('aria-label','Tome '+n+' de '+title);
-  cb.addEventListener('change',()=>{if(cb.checked)selected.add(n);else selected.delete(n);label.classList.toggle('owned',cb.checked);});
-  const txt=document.createElement('span');txt.textContent='Tome '+n;label.append(cb,txt);volumes.append(label);
- });
+ numbers.forEach(n=>{const label=document.createElement('label');label.className='vol'+(selected.has(n)?' owned':'');label.title='Tome '+n+' de '+title;label.dataset.volumeNumber=String(n);const cb=document.createElement('input');cb.type='checkbox';cb.checked=selected.has(n);cb.setAttribute('aria-label','Tome '+n+' de '+title);cb.addEventListener('change',()=>{if(cb.checked)selected.add(n);else selected.delete(n);label.classList.toggle('owned',cb.checked);});const txt=document.createElement('span');txt.textContent='Tome '+n;label.append(cb,txt);volumes.append(label);});
  picker.append(volumes);
  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:12px';
- const saveBtn=document.createElement('button');saveBtn.type='button';saveBtn.textContent='Enregistrer mes tomes';saveBtn.addEventListener('click',()=>{
-  const owned=[...selected].sort((a,b)=>a-b);
-  if(!owned.length){hint.textContent='Ajoute ou coche au moins un tome que tu possèdes.';return;}
-  let target=existing;
-  if(!target){target={id:'manga-'+Date.now(),name:title,author:'',count:known?total:0,owned:[],addedAt:Date.now()};series.push(target);}
-  target.count=known?total:0;target.volumeCountKnown=known;target.auditVerified=known&&!!x.auditVerified;target.auditStatus=known?'verified':(x.auditStatus||'count-suspect');target.verifiedCount=known?total:null;target.volumeListStatus=x.volumeListStatus||'not-provided';target.volumeNumbers=known?(volumeNumbers||numbers):undefined;target.edition=known?editionLabel:'Édition française non confirmée';target.sourceUrl=x.url||x.sourceUrl||'';target.cover=target.cover||x.coverUrl||'';target.owned=owned;target.addedAt=target.addedAt||Date.now();
-  save();render();if(!target.coverLocked&&!target.cover)fetchCover(target);
- });
- const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Annuler';cancel.addEventListener('click',()=>picker.remove());
- actions.append(saveBtn,cancel);picker.append(actions);
+ const saveBtn=document.createElement('button');saveBtn.type='button';saveBtn.textContent='Enregistrer mes tomes';saveBtn.addEventListener('click',()=>{const owned=[...selected].sort((a,b)=>a-b);if(!owned.length){hint.textContent='Ajoute ou coche au moins un tome que tu possèdes.';return;}let target=existing;if(!target){target={id:'manga-'+Date.now(),name:title,author:'',count:known?total:0,owned:[],addedAt:Date.now()};series.push(target);}target.count=known?total:0;target.volumeCountKnown=known;target.auditVerified=known&&!!x.auditVerified;target.auditStatus=known?'verified':(x.auditStatus||'count-suspect');target.verifiedCount=known?total:null;target.volumeListStatus=x.volumeListStatus||'not-provided';target.volumeNumbers=known?(volumeNumbers||numbers):undefined;target.edition=known?editionLabel:'Édition française non confirmée';target.sourceUrl=x.url||x.sourceUrl||'';target.cover=target.cover||x.coverUrl||'';target.owned=owned;target.addedAt=target.addedAt||Date.now();save();render();if(!target.coverLocked&&!target.cover)fetchCover(target);});
+ const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Annuler';cancel.addEventListener('click',()=>picker.remove());actions.append(saveBtn,cancel);picker.append(actions);
 }
 function card(x){const w=document.createElement('div');w.className='database-result';w.style.flexWrap='wrap';if(x.coverUrl){const img=document.createElement('img');img.src=x.coverUrl.startsWith('http')?x.coverUrl:'https://scrin.is'+x.coverUrl.replace('.webp','_w160.webp');img.alt='Couverture de '+x.title;img.loading='lazy';img.style.cssText='width:48px;height:68px;object-fit:cover;border-radius:6px';img.onerror=()=>img.remove();w.append(img);}const m=document.createElement('div');m.className='meta';const b=document.createElement('b');b.textContent=x.title;const s=document.createElement('small');s.textContent=[x.author,x.startYear,x.extra,x.source].filter(Boolean).join(' • ');const check=document.createElement('small');check.textContent=x.auditVerified?'✓ Nombre de tomes français confirmé':(x.auditStatus==='no-french-print-count'?'⚠ Édition française / total non confirmé':x.auditStatus==='not-found'?'⚠ Correspondance non trouvée':'À vérifier avant ajout');check.style.color=x.auditVerified?'#77d8ad':'#ffcf87';m.append(b,s,check);if(x.volumeListStatus&&x.volumeListStatus!=='not-provided'){const listCheck=document.createElement('small');listCheck.textContent=x.volumeListStatus==='complete'?'✓ Liste détaillée des tomes complète':x.volumeListStatus==='incomplete'?'⚠ Liste détaillée incomplète — numéros absents à contrôler':x.volumeListStatus==='count-mismatch'?'⚠ Nombre de références différent du total annoncé':'Liste détaillée indisponible';listCheck.style.color='#ffcf87';m.append(listCheck);}w.append(m);const btn=document.createElement('button');const exists=series.find(y=>normalizeTitle(y.name)===normalizeTitle(x.title));const hasOwned=exists&&(exists.owned?.length>0||(exists.editions||[]).some(ed=>(ed.owned||[]).length>0));btn.textContent=hasOwned?'Dans Mes mangas':'＋ Choisir les tomes';btn.addEventListener('click',()=>addWork(x,btn));w.append(btn);return w;}
 function local(q){const n=normalizeTitle(q);return localMangaCatalog.filter(x=>[x.title,...(x.aliases||[])].some(a=>normalizeTitle(a).includes(n))).slice(0,20).map(x=>{const audit=catalogAudit[auditKey(x.title)];return {title:x.title,count:audit?.count||null,volumeCount:audit?.count||null,volumeCountKnown:audit?.status==='verified',edition:audit?.edition||'',publicId:audit?.publicId||'',coverUrl:audit?.coverUrl||'',sourceUrl:audit?.sourceUrl||'',auditVerified:audit?.status==='verified',auditStatus:audit?.status||'pending',volumeListStatus:audit?.volumeListStatus||'not-provided',volumeNumbers:audit?.volumeNumbers||null,missingVolumeNumbers:audit?.missingVolumeNumbers||[],source:'Base intégrée',sourceId:'local-'+normalizeTitle(x.title).replace(/ /g,'-'),extra:audit?.status==='verified'?'Édition française vérifiée • '+audit.count+' tome(s)': 'Nombre de tomes français à confirmer'};});}
