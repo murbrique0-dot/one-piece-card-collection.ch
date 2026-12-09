@@ -82,6 +82,8 @@ async function audit(item) {
     if(contiguous&&max<100){result.count=max;result.countSource="detailed-french-volume-list";}
     else {result.status="count-suspect";delete result.count;}
   }
+  if(count===100&&!result.volumeNumbers.length){result.status="count-suspect";delete result.count;result.volumeListStatus="unavailable";}
+  else if(count===100&&result.volumeNumbers.length){const max=Math.max(...result.volumeNumbers),contiguous=result.volumeNumbers.length===max&&result.volumeNumbers[0]===1;if(contiguous&&max<100){result.count=max;result.countSource="detailed-french-volume-list";}else{result.status="count-suspect";delete result.count;}}
   result.coverStatus=await checkCover(found.cover_url);
   return result;
 }
@@ -103,6 +105,7 @@ const values=Object.values(results);
 const summary={
   checkedAt:new Date().toISOString(),total:catalog.length,
   verified:values.filter(x=>x.status==="verified").length,
+  countSuspect:values.filter(x=>x.status==="count-suspect").length,
   countSuspect:values.filter(x=>x.status==="count-suspect").length,
   noFrenchPrintCount:values.filter(x=>x.status==="no-french-print-count").length,
   notFound:values.filter(x=>x.status==="not-found").length,
