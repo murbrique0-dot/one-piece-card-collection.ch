@@ -54,7 +54,7 @@ async function audit(item) {
   const detail=await json(base+"/series/"+encodeURIComponent(found.public_n));
   const editions=Array.isArray(detail.editions)?detail.editions:[];
   const french=editions.filter(e=>String(e.lang||"").toLowerCase().startsWith("fr")&&String(e.medium||"").toLowerCase()==="print"&&Number(e.volume_count)>0)
-    .sort((a,b)=>Number(b.volume_count)-Number(a.volume_count)||Number(!!b.is_primary)-Number(!!a.is_primary));
+    .sort((a,b)=>Number(!!b.is_primary)-Number(!!a.is_primary)||Number(b.volume_count)-Number(a.volume_count));
   const baseResult={title:item.title,publicId:found.public_n,titleFound:found.title,coverUrl:found.cover_url||null,sourceUrl:found.url||("https://scrin.is/fr/series/"+found.public_n),ongoing:detail.status||null};
   if(!french.length)return {...baseResult,status:"no-french-print-count",coverStatus:await checkCover(found.cover_url)};
   const edition=french[0],count=Number(edition.volume_count);
@@ -71,6 +71,16 @@ async function audit(item) {
         result.volumeListStatus=result.missingVolumeNumbers.length?"incomplete":numbers.length===count?"complete":"count-mismatch";
       }
     }catch(error){result.volumeListStatus="lookup-error";result.volumeListError=error.message;}
+  }
+  if(count===100&&!result.volumeNumbers.length){
+    result.status="count-suspect";
+    delete result.count;
+    result.volumeListStatus="unavailable";
+  } else if(count===100&&result.volumeNumbers.length){
+    const max=Math.max(...result.volumeNumbers);
+    const contiguous=result.volumeNumbers.length===max&&result.volumeNumbers[0]===1;
+    if(contiguous&&max<100){result.count=max;result.countSource="detailed-french-volume-list";}
+    else {result.status="count-suspect";delete result.count;}
   }
   result.coverStatus=await checkCover(found.cover_url);
   return result;
@@ -93,6 +103,7 @@ const values=Object.values(results);
 const summary={
   checkedAt:new Date().toISOString(),total:catalog.length,
   verified:values.filter(x=>x.status==="verified").length,
+  countSuspect:values.filter(x=>x.status==="count-suspect").length,
   noFrenchPrintCount:values.filter(x=>x.status==="no-french-print-count").length,
   notFound:values.filter(x=>x.status==="not-found").length,
   errors:values.filter(x=>x.status==="error").length,
