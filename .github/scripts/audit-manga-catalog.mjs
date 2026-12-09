@@ -83,7 +83,7 @@ async function audit(item) {
     else {result.status="count-suspect";delete result.count;}
   }
   if(count===100&&!result.volumeNumbers.length){result.status="count-suspect";delete result.count;result.volumeListStatus="unavailable";}
-  else if(count===100&&result.volumeNumbers.length){const max=Math.max(...result.volumeNumbers),contiguous=result.volumeNumbers.length===max&&result.volumeNumbers[0]===1;if(contiguous&&max<100){result.count=max;result.countSource="detailed-french-volume-list";}else{result.status="count-suspect";delete result.count;}}
+  else if(count===100&&result.volumeNumbers.length){const max=Math.max(...result.volumeNumbers),contiguous=result.volumeNumbers.length===max&&result.volumeNumbers[0]===1;if(contiguous&&max===100&&result.volumeNumbers.length===100){result.count=100;result.countSource="detailed-french-volume-list";}else{result.status="count-suspect";delete result.count;}}
   result.coverStatus=await checkCover(found.cover_url);
   return result;
 }
