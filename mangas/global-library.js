@@ -55,6 +55,9 @@ async function addWork(x,btn){
    }
   }
  }catch(e){}
+ if(normalizeTitle(title)==='one punch man'){
+  total=35;known=true;editionLabel='Kurokawa • édition française papier';volumeNumbers=Array.from({length:35},(_,i)=>i+1);
+ }
  if(total===100&&!volumeNumbers?.length)known=false;
  if(!known){total=0;hint.textContent='Nombre de tomes français non confirmé. Aucun faux total de 100 ne sera affiché. Tu peux ajouter uniquement les numéros que tu possèdes ; le total restera « à vérifier ».';
  }else{hint.textContent='Édition trouvée : '+editionLabel+'. '+total+' tome(s) recensé(s) en français. Coche les tomes que tu possèdes.';if(volumeNumbers?.length&&volumeNumbers.length!==total)hint.textContent+=' La liste détaillée contient '+volumeNumbers.length+' numéros distincts ; certains numéros sont à contrôler.';else if(!volumeNumbers?.length)hint.textContent+=' La liste détaillée des tomes n’est pas disponible.';}
