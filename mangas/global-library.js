@@ -48,7 +48,7 @@ async function addWork(x,btn){
       if(vr.ok){
        const vd=await vr.json(),vs=Array.isArray(vd.volumes)?vd.volumes:[];
        const nums=[...new Set(vs.map(v=>Number(v.n)).filter(n=>Number.isInteger(n)&&n>0))].sort((a,b)=>a-b);
-       if(nums.length){volumeNumbers=nums;const max=Math.max(...nums),contiguous=nums.length===max&&nums[0]===1;if(total===100&&max<100&&contiguous){total=max;known=true;}else if(known&&max>total&&contiguous)total=max;}
+       if(nums.length){volumeNumbers=nums;const max=Math.max(...nums),contiguous=nums.length===max&&nums[0]===1;if(total===100){if(max===100&&nums.length===100&&contiguous)known=true;else known=false;}else if(known&&max>total&&contiguous)total=max;}
       }
      }
     }
