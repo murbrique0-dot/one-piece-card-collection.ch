@@ -3,20 +3,24 @@ import fs from "node:fs";
 const source = fs.readFileSync("mangas/global-library.js","utf8");
 const match = source.match(/const localMangaCatalog=(\[[\s\S]*?\]);\s*\nlet catalogAudit=/);
 if (!match) throw new Error("Catalogue local introuvable");
-const catalog = JSON.parse(match[1]);
+const catalogAll = JSON.parse(match[1]);
+const part = Number(process.env.AUDIT_PART || 0);
+if (![0,1,2].includes(part)) throw new Error("AUDIT_PART doit valoir 1 ou 2");
+const midpoint = Math.ceil(catalogAll.length / 2);
+const catalog = part === 1 ? catalogAll.slice(0, midpoint) : part === 2 ? catalogAll.slice(midpoint) : catalogAll;
 const norm = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const sleep = ms => new Promise(resolve=>setTimeout(resolve,ms));
 const base = "https://scrin.is/api/v1";
 const results = {};
 const warnings = [];
 const exactByTitle = new Map();
-for (const item of catalog) {
+for (const item of catalogAll) {
   const key = norm(item.title);
   if (exactByTitle.has(key)) warnings.push({type:"duplicate-title",titles:[exactByTitle.get(key),item.title]});
   else exactByTitle.set(key,item.title);
 }
 const aliasOwners = new Map();
-for (const item of catalog) for (const name of [item.title,...(item.aliases||[])]) {
+for (const item of catalogAll) for (const name of [item.title,...(item.aliases||[])]) {
   const key=norm(name);
   if (!key) continue;
   const previous=aliasOwners.get(key);
@@ -106,7 +110,6 @@ const summary={
   checkedAt:new Date().toISOString(),total:catalog.length,
   verified:values.filter(x=>x.status==="verified").length,
   countSuspect:values.filter(x=>x.status==="count-suspect").length,
-  countSuspect:values.filter(x=>x.status==="count-suspect").length,
   noFrenchPrintCount:values.filter(x=>x.status==="no-french-print-count").length,
   notFound:values.filter(x=>x.status==="not-found").length,
   errors:values.filter(x=>x.status==="error").length,
@@ -120,6 +123,7 @@ const summary={
   coversMissing:values.filter(x=>x.coverStatus==="missing").length,
   duplicateWarnings:warnings.length
 };
-fs.writeFileSync("mangas/catalog-audit.json",JSON.stringify({summary,results,warnings},null,2)+"\n");
+const output = part ? `mangas/catalog-audit-part-${part}.json` : "mangas/catalog-audit.json";
+fs.writeFileSync(output,JSON.stringify({summary,results,warnings},null,2)+"\n");
 console.log("Résumé audit manga:",summary);
 if(warnings.length)console.log("Doublons/alias à examiner:",JSON.stringify(warnings.slice(0,30)));
