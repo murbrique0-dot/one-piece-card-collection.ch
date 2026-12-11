@@ -90,7 +90,7 @@ jobs:
             coversMissing:values.filter(x=>x.coverStatus==="missing").length,
             duplicateWarnings:warnings.length
           };
-          fs.writeFileSync("mangas/catalog-audit.json",JSON.stringify({summary,results,warnings},null,2)+"\\n");
+          fs.writeFileSync("mangas/catalog-audit.json",JSON.stringify({summary,results,warnings},null,2)+"\n");
           console.log("Audit combiné :",summary);
           NODE
       - name: Configure Pages
