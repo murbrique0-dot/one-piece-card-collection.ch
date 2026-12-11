@@ -54,9 +54,45 @@ jobs:
           done
       - name: Verify both collection sites and image sources
         run: node .github/scripts/verify-sites.mjs
-      - name: Audit all French manga editions and volume counts
-        timeout-minutes: 30
+      - name: Audit first half of French manga catalogue
+        timeout-minutes: 45
+        env:
+          AUDIT_PART: "1"
         run: node .github/scripts/audit-manga-catalog.mjs
+      - name: Audit second half of French manga catalogue
+        timeout-minutes: 45
+        env:
+          AUDIT_PART: "2"
+        run: node .github/scripts/audit-manga-catalog.mjs
+      - name: Combine both audit reports
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const a=JSON.parse(fs.readFileSync("mangas/catalog-audit-part-1.json","utf8"));
+          const b=JSON.parse(fs.readFileSync("mangas/catalog-audit-part-2.json","utf8"));
+          const results={...a.results,...b.results};
+          const values=Object.values(results);
+          const warnings=[...new Map([...a.warnings,...b.warnings].map(x=>[JSON.stringify(x),x])).values()];
+          const summary={
+            checkedAt:new Date().toISOString(),total:values.length,
+            verified:values.filter(x=>x.status==="verified").length,
+            countSuspect:values.filter(x=>x.status==="count-suspect").length,
+            noFrenchPrintCount:values.filter(x=>x.status==="no-french-print-count").length,
+            notFound:values.filter(x=>x.status==="not-found").length,
+            errors:values.filter(x=>x.status==="error").length,
+            volumeListsComplete:values.filter(x=>x.volumeListStatus==="complete").length,
+            volumeListsIncomplete:values.filter(x=>x.volumeListStatus==="incomplete").length,
+            volumeListCountMismatch:values.filter(x=>x.volumeListStatus==="count-mismatch").length,
+            volumeListsUnavailable:values.filter(x=>!x.volumeListStatus||["not-provided","lookup-error"].includes(x.volumeListStatus)).length,
+            coversChecked:values.filter(x=>x.coverStatus==="reachable"||x.coverStatus==="unreachable").length,
+            coversReachable:values.filter(x=>x.coverStatus==="reachable").length,
+            coversUnreachable:values.filter(x=>x.coverStatus==="unreachable").length,
+            coversMissing:values.filter(x=>x.coverStatus==="missing").length,
+            duplicateWarnings:warnings.length
+          };
+          fs.writeFileSync("mangas/catalog-audit.json",JSON.stringify({summary,results,warnings},null,2)+"\\n");
+          console.log("Audit combiné :",summary);
+          NODE
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
