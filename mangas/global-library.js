@@ -24,7 +24,7 @@ async function googleBooksCover(title){
 }
 async function addWork(x,btn){
  const title=(x.title||'').trim();if(!title)return;
- const existing=series.find(s=>normalizeTitle(s.name)===normalizeTitle(title));
+ const existing=series.find(s=>normalizeTitle(canonicalTitle(s.name))===normalizeTitle(canonicalTitle(title)));
  const card=btn.closest('.database-result'),old=card.querySelector('.volume-picker');
  if(old){old.remove();btn.textContent=existing&&existing.owned?.length?'Dans Mes mangas':'＋ Choisir les tomes';return;}
  document.querySelectorAll('.volume-picker').forEach(el=>el.remove());
@@ -55,9 +55,6 @@ async function addWork(x,btn){
    }
   }
  }catch(e){}
- if(normalizeTitle(title)==='one punch man'){
-  total=35;known=true;editionLabel='Kurokawa • édition française papier';volumeNumbers=Array.from({length:35},(_,i)=>i+1);
- }
  if(total===100&&!volumeNumbers?.length)known=false;
  if(!known){total=0;hint.textContent='Nombre de tomes français non confirmé. Aucun faux total de 100 ne sera affiché. Tu peux ajouter uniquement les numéros que tu possèdes ; le total restera « à vérifier ».';
  }else{hint.textContent='Édition trouvée : '+editionLabel+'. '+total+' tome(s) recensé(s) en français. Coche les tomes que tu possèdes.';if(volumeNumbers?.length&&volumeNumbers.length!==total)hint.textContent+=' La liste détaillée contient '+volumeNumbers.length+' numéros distincts ; certains numéros sont à contrôler.';else if(!volumeNumbers?.length)hint.textContent+=' La liste détaillée des tomes n’est pas disponible.';}
@@ -81,7 +78,7 @@ async function remoteSearch(q){
 }
 let token=0,timer;
 async function search(){const q=$('search').value.trim(),target=$('databaseMatches'),status=$('databaseSearchStatus');target.replaceChildren();if(q.length<2){status.textContent='Tape au moins 2 lettres pour rechercher dans la base.';return;}const localItems=local(q),seen=new Set();const addKeys=x=>[x.title,...(localMangaCatalog.find(m=>m.title===x.title)?.aliases||[])].map(normalizeTitle).filter(Boolean);const append=items=>items.filter(x=>{const keys=addKeys(x);if(!keys.length||keys.some(k=>seen.has(k)))return false;keys.forEach(k=>seen.add(k));return true;});const mine=++token,filter=$('databaseVerificationFilter')?.value||'all';status.textContent='Recherche dans le catalogue francophone…';const keep=items=>items.filter(x=>filter==='all'||(filter==='verified'?x.auditVerified===true:x.auditVerified!==true));try{const remote=await remoteSearch(q);if(mine!==token)return;const first=append(keep(localItems));first.forEach(x=>target.append(card(x)));const ext=append(keep(remote));ext.forEach(x=>target.append(card(x)));status.textContent=(first.length+ext.length)+' résultat(s) affichés. Les résultats externes doivent être vérifiés avant enregistrement.';}catch(e){if(mine!==token)return;const first=keep(append(localItems));first.forEach(x=>target.append(card(x)));status.textContent=first.length?first.length+' résultat(s) locaux. '+e.message:e.message;}}
-$('search').addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(search,250);});$('databaseVerificationFilter').addEventListener('change',search);
+$('search').addEventListener('input',()=>{token++;clearTimeout(timer);timer=setTimeout(search,250);});$('databaseVerificationFilter').addEventListener('change',search);
 $('databaseTotal').textContent=localMangaCatalog.length.toLocaleString('fr-FR');
 $('databaseTotal').title='Nombre exact de séries uniques enregistrées dans la base locale.';
 function safeCount(n){return Number.isInteger(n)&&n>0?Math.min(n,500):1;}
