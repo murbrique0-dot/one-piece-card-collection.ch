@@ -53,6 +53,30 @@ footer{max-width:1250px;margin:auto;padding:0 18px 28px;color:var(--muted);font-
   .series-count{grid-column:2;justify-self:start}
   .open-volumes{grid-column:2}
 }
+
+/* Affichage mobile réel, y compris si Android est en mode « site pour ordinateur ». */
+html.phone-layout main{padding:10px;max-width:100%}
+html.phone-layout header{padding:24px 12px 20px}
+html.phone-layout h1{font-size:30px}
+html.phone-layout header p{font-size:13px}
+html.phone-layout .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html.phone-layout .stat{padding:11px}
+html.phone-layout .stat b{font-size:23px}
+html.phone-layout .stat span{font-size:12px}
+html.phone-layout .toolbar{grid-template-columns:1fr;gap:8px}
+html.phone-layout .toolbar input,html.phone-layout .toolbar select{width:100%;min-height:46px;font-size:15px}
+html.phone-layout .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html.phone-layout .actions button{min-height:44px;padding:10px 7px;font-size:13px;white-space:normal}
+html.phone-layout .series-head{display:grid;grid-template-columns:50px minmax(0,1fr);gap:10px;padding:12px}
+html.phone-layout .cover{width:50px;height:68px}
+html.phone-layout .series-title h2{font-size:17px}
+html.phone-layout .series-title p{font-size:12px;line-height:1.45}
+html.phone-layout .series-count{grid-column:2;justify-self:start;font-size:13px}
+html.phone-layout .open-volumes{grid-column:2;justify-self:start;min-height:40px;font-size:12px}
+html.phone-layout .volumes{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+html.phone-layout .catalog-tools{grid-template-columns:1fr 1fr}
+html.phone-layout .catalog-tools input{grid-column:1/-1}
+html.phone-layout footer{padding:0 10px 24px}
 </style>
 </head>
 <body>
@@ -166,4 +190,4 @@ save();render();enrichVisibleCovers();
 <script src="./ton-pwa-install.js"></script>
 <script src="./verification.js"></script>
 <script src="./global-library.js"></script>
-</body></html>
+<script>(function(){try{if(window.screen&&window.screen.width<=600&&(navigator.maxTouchPoints||0)>0)document.documentElement.classList.add('phone-layout');}catch(e){}})();</script></body></html>
