@@ -77,6 +77,52 @@ html.phone-layout .volumes{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px
 html.phone-layout .catalog-tools{grid-template-columns:1fr 1fr}
 html.phone-layout .catalog-tools input{grid-column:1/-1}
 html.phone-layout footer{padding:0 10px 24px}
+
+/* Mise en page mobile compacte : priorité à la lisibilité et à l'absence de débordement. */
+html.phone-layout,html.phone-layout body{width:100%;min-width:0;max-width:100%;overflow-x:hidden}
+html.phone-layout body{font-size:14px}
+html.phone-layout header{padding:20px 12px 18px}
+html.phone-layout .eyebrow{font-size:10px}
+html.phone-layout h1{font-size:clamp(25px,7vw,31px);line-height:1.15}
+html.phone-layout header p{max-width:34rem;font-size:13px;line-height:1.45}
+html.phone-layout main{width:100%;max-width:100%;padding:10px}
+html.phone-layout .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+html.phone-layout .stat{min-width:0;padding:9px;border-radius:11px}
+html.phone-layout .stat b{font-size:21px;line-height:1.2}
+html.phone-layout .stat span{font-size:11px;line-height:1.35}
+html.phone-layout .toolbar{grid-template-columns:minmax(0,1fr);gap:7px}
+html.phone-layout .toolbar input,html.phone-layout .toolbar select{width:100%;min-width:0;min-height:43px;padding:10px;font-size:14px}
+html.phone-layout .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+html.phone-layout .actions button{min-width:0;min-height:42px;padding:8px 6px;font-size:12px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+html.phone-layout .install-note{font-size:11px;line-height:1.4}
+html.phone-layout .series{min-width:0;border-radius:12px}
+html.phone-layout .series-head{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:10px}
+html.phone-layout .cover{width:44px;height:60px}
+html.phone-layout .series-title{min-width:0}
+html.phone-layout .series-title h2{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+html.phone-layout .series-title p{font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+html.phone-layout .series-count{grid-column:2;justify-self:start;font-size:12px}
+html.phone-layout .open-volumes{grid-column:2;justify-self:start;min-height:36px;padding:7px 9px;font-size:11px}
+html.phone-layout .series-progress{margin:0 10px 9px}
+html.phone-layout .volumes{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:0 9px 10px}
+html.phone-layout .vol{min-width:0;padding:7px 1px;font-size:11px}
+html.phone-layout .vol span{font-size:9px;overflow-wrap:anywhere}
+html.phone-layout .series [style*="display:flex"]{flex-wrap:wrap;min-width:0}
+html.phone-layout .series [style*="display:flex"] button{min-width:0;padding:8px;font-size:11px}
+html.phone-layout .catalog-tools{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px}
+html.phone-layout .catalog-tools input{grid-column:1/-1;width:100%;min-width:0}
+html.phone-layout .catalog-card{min-width:0;flex-wrap:wrap}
+html.phone-layout .catalog-info{min-width:0;overflow-wrap:anywhere}
+html.phone-layout .catalog-card button{max-width:100%;white-space:normal}
+html.phone-layout dialog{max-width:calc(100vw - 20px);padding:15px}
+html.phone-layout footer{width:100%;padding:0 10px 20px;font-size:11px}
+@media(max-width:360px){
+ html.phone-layout .actions{grid-template-columns:minmax(0,1fr)}
+ html.phone-layout .volumes{grid-template-columns:repeat(4,minmax(0,1fr))}
+ html.phone-layout .series-head{grid-template-columns:40px minmax(0,1fr)}
+ html.phone-layout .cover{width:40px;height:55px}
+}
+
 </style>
 </head>
 <body>
@@ -190,4 +236,4 @@ save();render();enrichVisibleCovers();
 <script src="./ton-pwa-install.js"></script>
 <script src="./verification.js"></script>
 <script src="./global-library.js"></script>
-<script>(function(){try{if(window.screen&&window.screen.width<=600&&(navigator.maxTouchPoints||0)>0)document.documentElement.classList.add('phone-layout');}catch(e){}})();</script></body></html>
+<script>(function(){try{if(window.screen&&window.screen.width<=700&&(navigator.maxTouchPoints||0)>0)document.documentElement.classList.add('phone-layout');}catch(e){}})();</script></body></html>
