@@ -253,6 +253,50 @@ main{padding-left:clamp(10px,3vw,28px);padding-right:clamp(10px,3vw,28px)}
  .filters>*{font-size:12px;padding:9px 6px}
 }
 
+
+/* Mobile: grandes cartes lisibles, disposition proche de la capture 2 */
+@media(max-width:600px){
+  html,body{width:100%;max-width:100%;overflow-x:hidden}
+  header,main,footer{width:100%;min-width:0;max-width:100%}
+  main{padding:14px 12px}
+  .stats{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:9px;
+    width:100%;
+  }
+  .stat{min-width:0;width:auto;padding:13px 11px}
+  .stat[style*="flex:2"]{grid-column:1/-1}
+  .stat b{font-size:21px}
+  .filters{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    width:100%;min-width:0;gap:9px;padding:11px;
+  }
+  .filters>*{width:100%;min-width:0;max-width:100%;font-size:13px}
+  .filters input[type=search]{grid-column:1/-1}
+  .note{font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    width:100%;min-width:0;gap:11px;
+  }
+  .card{width:100%;min-width:0}
+  .card img{width:100%;height:auto;aspect-ratio:2/3;object-fit:contain;padding:4px}
+  .info{padding:10px;gap:7px}
+  .name{font-size:13px;line-height:1.4}
+  .id,.meta{font-size:11px;line-height:1.45}
+  .variant{font-size:10px;white-space:normal}
+  .own{font-size:12px;padding:9px 7px}
+  #status{overflow-wrap:anywhere}
+}
+@media(max-width:380px){
+  main{padding-left:9px;padding-right:9px}
+  .grid{gap:8px}
+  .info{padding:8px}
+  .name{font-size:12px}
+}
+
 </style>
 </head>
 <body class="auth-locked">
